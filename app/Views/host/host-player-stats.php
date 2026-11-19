@@ -74,21 +74,21 @@ $cssPrefix = $assetPrefix ?? (strpos($_SERVER['REQUEST_URI'] ?? '', '/host/') !=
         <thead>
           <tr>
             <th class="text-center" style="width: 50px;">#</th>
-            <th>Player</th>
-            <th>Skill Level</th>
-            <th>Rank</th>
-            <th class="text-center">Mon</th>
-            <th class="text-center">Tue</th>
-            <th class="text-center">Wed</th>
-            <th class="text-center">Thu</th>
-            <th class="text-center">Fri</th>
-            <th class="text-center">Sat</th>
-            <th class="text-center">Sun</th>
-            <th class="text-center">Total Games</th>
-            <th class="text-center">Last Played</th>
-            <th class="text-center">Days Ago</th>
-            <th class="text-center">Status</th>
-            <th>Preferred</th>
+            <th><button type="button" class="player-sort-button" data-sort-key="player_name">Player <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th><button type="button" class="player-sort-button" data-sort-key="verified_level">Skill Level <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th><button type="button" class="player-sort-button" data-sort-key="current_ranking">Rank <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Monday">Mon <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Tuesday">Tue <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Wednesday">Wed <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Thursday">Thu <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Friday">Fri <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Saturday">Sat <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="Sunday">Sun <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="total_games">Total Games <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="last_played">Last Played <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="days_since_last_game">Days Ago <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th class="text-center"><button type="button" class="player-sort-button" data-sort-key="computed_status">Status <span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th><button type="button" class="player-sort-button" data-sort-key="computed_preferred">Preferred <span class="sort-indicator" aria-hidden="true"></span></button></th>
             <th class="text-center" style="width: 100px;">Action</th>
           </tr>
         </thead>
@@ -153,8 +153,8 @@ $cssPrefix = $assetPrefix ?? (strpos($_SERVER['REQUEST_URI'] ?? '', '/host/') !=
 </div>
 
 <?php
-$hostStatsJsPath = __DIR__ . '/../../script/host-player-stats.js';
+$hostStatsJsPath = __DIR__ . '/../../script/host/host-player-stats.js';
 $hostStatsJsVer = file_exists($hostStatsJsPath) ? filemtime($hostStatsJsPath) : '1.0';
 $jsPrefix = $assetPrefix ?? (strpos($_SERVER['REQUEST_URI'] ?? '', '/host/') !== false ? '../' : '/');
 ?>
-<script defer src="<?= e($jsPrefix) ?>app/script/host-player-stats.js?v=<?= $hostStatsJsVer ?>"></script>
+<script defer src="<?= e($jsPrefix) ?>app/script/host/host-player-stats.js?v=<?= $hostStatsJsVer ?>"></script>

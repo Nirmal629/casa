@@ -39,7 +39,7 @@ $products            ??= [];
 $orderMap            ??= [];
 $reviews             ??= [];
 $pathPrefix          ??= (function_exists('appBasePath') ? appBasePath() : '/');
-$playerDashboardUrl  = function_exists('appUrl') ? appUrl('player/player-dashboard.php') : ($pathPrefix . 'player/player-dashboard.php');
+$playerDashboardUrl  = function_exists('appUrl') ? appUrl('player/dashboard') : ($pathPrefix . 'player/dashboard');
 $defaultClubLogoUrl  = function_exists('appUrl') ? appUrl('assets/images/logo/Final-Logo.png') : ($pathPrefix . 'assets/images/logo/Final-Logo.png');
 $assetUrl = static function ($value, string $fallback = ''): string {
     $value = trim((string) $value);
@@ -588,7 +588,7 @@ include $views['footer_links'];
 ?>
 
 <!-- Extracted Interactivity JavaScript -->
-<script src="<?= $esc($assetUrl('app/script/player-hub.js')) ?>"></script>
+<script src="<?= $esc($assetUrl('app/script/player/player-hub.js')) ?>"></script>
 
 <?php
 include $views['footer'];

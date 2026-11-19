@@ -139,6 +139,6 @@ $rememberUsername = $_COOKIE[$rememberCookieKey] ?? $_COOKIE['remember_username'
 >
 
 <script
-    src="<?= e(appUrl('app/script/auth.js')) ?>"
+    src="<?= e(appUrl('app/script/auth/auth.js')) ?>"
     defer
 ></script>

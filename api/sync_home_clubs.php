@@ -41,7 +41,7 @@ function syncHomeClubToPlayers($conn, $club_id, $host_id, $country, $province, $
     $club_game = strtolower(trim($game_type));
 
     // Find all players matching the location
-    $stmt = $conn->prepare("SELECT ID, GAMES FROM ca_users WHERE USERTYPE = 'Player' AND LOWER(TRIM(COUNTRY)) = LOWER(TRIM(?)) AND LOWER(TRIM(PROVINCE)) = LOWER(TRIM(?)) AND LOWER(TRIM(CITY)) = LOWER(TRIM(?))");
+    $stmt = $conn->prepare("SELECT ID, GAMES FROM ca_users WHERE USERTYPE = 'Player' AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' AND LOWER(TRIM(COUNTRY)) = LOWER(TRIM(?)) AND LOWER(TRIM(PROVINCE)) = LOWER(TRIM(?)) AND LOWER(TRIM(CITY)) = LOWER(TRIM(?))");
     $stmt->bind_param("sss", $country, $province, $city);
     $stmt->execute();
     $result = $stmt->get_result();

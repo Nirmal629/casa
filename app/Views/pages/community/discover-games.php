@@ -1,11 +1,10 @@
 <div class="discoverGames_sec bottomSide_gap">
     <div class="discoverGames_slider" data-aos="fade-up" data-aos-duration="2000">
         <?php
-        $conn = \App\Config\Database::getMysqli();
-        $select_games = mysqli_query($conn, "select * from ca_events where EVENT_DATE > NOW() AND STATUS='Active' order by ID DESC");
-        $count_games = mysqli_num_rows($select_games);
+        $events = is_array($events ?? null) ? $events : [];
+        $count_games = count($events);
         if ($count_games > 0) {
-            while ($fetch_games = mysqli_fetch_assoc($select_games)) {
+            foreach ($events as $fetch_games) {
                 $event_id = $fetch_games['ID'];
                 $host_name = $fetch_games['HOST_NAME'];
                 $event_date = date('D, d M Y, h:i A', strtotime($fetch_games['EVENT_DATE'] . ' ' . $fetch_games['EVENT_TIME']));

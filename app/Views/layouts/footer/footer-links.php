@@ -14,12 +14,14 @@ if (!isset($assetPrefix)) {
 
 // Smart Cache-Busting: Uses file modification timestamp instead of time() to enable browser caching while ensuring instant updates on file changes
 $scriptFile  = __DIR__ . '/../../../../app/script/index.js';
-$trackerFile = __DIR__ . '/../../../../app/script/activity-tracker.js';
+$commonFile  = __DIR__ . '/../../../../app/script/core/common.js';
+$trackerFile = __DIR__ . '/../../../../app/script/core/activity-tracker.js';
 $dropJsFile  = __DIR__ . '/../../../../assets/js/casa-dropdown.js';
 $pagJsFile   = __DIR__ . '/../../../../assets/js/casa-pagination.js';
 $calJsFile   = __DIR__ . '/../../../../assets/js/dynamic-event-calendar.js';
 
 $scriptVer  = file_exists($scriptFile) ? filemtime($scriptFile) : '1.0';
+$commonVer  = file_exists($commonFile) ? filemtime($commonFile) : '1.0';
 $trackerVer = file_exists($trackerFile) ? filemtime($trackerFile) : '1.0';
 $dropJsVer  = file_exists($dropJsFile) ? filemtime($dropJsFile) : '1.0';
 $pagJsVer   = file_exists($pagJsFile) ? filemtime($pagJsFile) : '1.0';
@@ -34,6 +36,8 @@ $calJsVer   = file_exists($calJsFile) ? filemtime($calJsFile) : '1.0';
 <?php else: ?>
 <script src="<?php echo $assetPrefix; ?>assets/js/dynamic-event-calendar.js?v=<?php echo $calJsVer; ?>"></script>
 <?php endif; ?>
+<!-- Shared utilities are loaded synchronously so Casa.showToast is available globally. -->
+<script src="<?php echo $assetPrefix; ?>app/script/core/common.js?v=<?php echo $commonVer; ?>"></script>
 <script src="<?php echo $assetPrefix; ?>app/script/index.js?v=<?php echo $scriptVer; ?>"></script>
 
 <script>

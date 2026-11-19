@@ -1,6 +1,6 @@
 /**
  * Player Hub JavaScript Interactivity
- * File: app/script/player-hub.js
+ * File: app/script/player/player-hub.js
  */
 (() => {
     'use strict';
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = jQuery('#submitBtn');
             btn.prop('disabled', true).text('Processing...');
 
-            const apiUrl = (typeof BASE_URL !== 'undefined' ? BASE_URL : '') + 'api/player_payment.php';
+            const apiUrl = (typeof BASE_URL !== 'undefined' ? BASE_URL : '') + 'api/player-payment';
             jQuery.ajax({
                 url: apiUrl,
                 type: 'POST',

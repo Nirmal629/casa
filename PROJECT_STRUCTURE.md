@@ -134,7 +134,6 @@
 ├──── API ────
 ├── api/
 │   ├── helpers/
-│   │   ├── gameAutomation.php     # গেম অটোমেশন (ক্রন)
 │   │   └── gameAutoConfirm.php    # গেম অটো কনফার্ম
 │   ├── add_user.php               # ইউজার যোগ করা
 │   ├── register.php               # রেজিস্ট্রেশন API
@@ -147,7 +146,6 @@
 │   ├── update_event.php           # ইভেন্ট আপডেট
 │   ├── delete_event.php           # ইভেন্ট ডিলিট
 │   ├── rollback_event.php         # ইভেন্ট রোলব্যাক
-│   ├── new-game-host.php          # নতুন গেম হোস্ট করা
 │   ├── payment_action.php         # পেমেন্ট অ্যাকশন
 │   ├── player_payment.php         # প্লেয়ার পেমেন্ট
 │   ├── fetch_payment.php          # পেমেন্ট ফেচ
@@ -188,7 +186,6 @@
 │   ├── view_joined_invited.php    # ইনভাইটেড জয়েন ভিউ
 │   ├── view_game_player.php       # গেম প্লেয়ার ভিউ
 │   ├── search_result.php          # সার্চ রেজাল্ট
-│   ├── recalculate_event_cost.php # ইভেন্ট কস্ট পুনঃগণনা
 │   ├── sync_home_clubs.php        # ক্লাব সিঙ্ক
 │   └── same_paymentByhost.php     # একই হোস্টের পেমেন্ট
 │

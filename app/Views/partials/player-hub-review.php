@@ -785,7 +785,7 @@ $hub_reviews = $reviews ?? [];
                                 (document.querySelector('input[name="csrf_token"]') ? document.querySelector('input[name="csrf_token"]').value : '<?= \App\Helpers\Session::getCsrfToken() ?>');
                 if (csrfToken) formData.append('csrf_token', csrfToken);
 
-                var saveApiUrl = <?= json_encode(($pathPrefix ?? '../') . 'api/save_review.php') ?>;
+                var saveApiUrl = <?= json_encode(($pathPrefix ?? '../') . 'api/save-review') ?>;
                 fetch(saveApiUrl, {
                     method: 'POST',
                     body: formData,

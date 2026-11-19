@@ -116,7 +116,7 @@ $user = Session::getCurrentUser();
                     return;
                 }
 
-                window.location.href = '/player/player-hub.php';
+                window.location.href = '/player/hub';
             });
         });
     </script>

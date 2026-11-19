@@ -127,7 +127,7 @@
 
             // Fetch live player & court metrics
             $.ajax({
-                url: getBaseUrl() + 'api/get_player_cost.php',
+                url: getBaseUrl() + 'api/get-player-cost',
                 method: 'POST',
                 data: { event_id: id },
                 dataType: 'json',

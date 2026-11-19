@@ -213,7 +213,7 @@ class PlayerRatingModel extends Model
                         DATEDIFF(CURRENT_DATE(), MAX(e.EVENT_DATE)) AS days_since_last_game
 
                     FROM ca_gamejoin gj
-                    INNER JOIN ca_users u ON u.ID = gj.USER_ID
+                    INNER JOIN ca_users u ON u.ID = gj.USER_ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
                     INNER JOIN ca_events e ON e.ID = gj.GAME_ID
                     {$innerWhere}
                     GROUP BY

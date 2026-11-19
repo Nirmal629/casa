@@ -58,7 +58,7 @@ try {
         if ($hostId <= 0) {
             throw new Exception('Please select a host.');
         }
-        $hostStmt = $conn->prepare("SELECT NAME FROM ca_users WHERE ID = ? AND USERTYPE = 'Host' AND DEL_STATUS = 'N'");
+        $hostStmt = $conn->prepare("SELECT NAME FROM ca_users WHERE ID = ? AND USERTYPE = 'Host' AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N'");
         $hostStmt->execute([$hostId]);
         $hostName = $hostStmt->fetchColumn();
         if ($hostName === false) {

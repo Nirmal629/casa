@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Entities;
 
 
-#[Table('ca_bridie')]
+#[Table('ca_birdie')]
 final class Bridie
 {
     public function __construct(
@@ -13,10 +13,10 @@ final class Bridie
         public readonly ?int $id = null,
         #[Column('HOST_ID')]
         public readonly ?int $hostId = null,
-        #[Column('BRIDE_COST')]
-        public readonly ?float $brideCost = null,
-        #[Column('BRIDIE_NAME')]
-        public readonly ?string $bridieName = null,
+        #[Column('BIRDIE_COST')]
+        public readonly ?float $birdieCost = null,
+        #[Column('BIRDIE_NAME')]
+        public readonly ?string $birdieName = null,
     ) {
     }
 
@@ -25,8 +25,8 @@ final class Bridie
         return new self(
             id: isset($row['ID']) ? (int) $row['ID'] : null,
             hostId: isset($row['HOST_ID']) ? (int) $row['HOST_ID'] : null,
-            brideCost: isset($row['BRIDE_COST']) ? (float) $row['BRIDE_COST'] : null,
-            bridieName: $row['BRIDIE_NAME'] ?? null,
+            birdieCost: isset($row['BIRDIE_COST']) ? (float) $row['BIRDIE_COST'] : null,
+            birdieName: $row['BIRDIE_NAME'] ?? null,
         );
     }
 }

@@ -288,11 +288,11 @@ $tournamentCssVersion = is_file($tournamentCssPath) ? (string) filemtime($tourna
         <div class="categorycard_wrap">
             <?php
             $navs = [
-                ['url' => 'about-us.php', 'icon' => 'fa-address-card', 'title' => 'Casa About Us'],
-                ['url' => 'organiser.php', 'icon' => 'fa-briefcase', 'title' => 'Casa for Organiser'],
-                ['url' => 'players.php', 'icon' => 'fa-users', 'title' => 'Casa for Players'],
-                ['url' => 'casa-trainers.php', 'icon' => 'fa-user-tie', 'title' => 'Casa for Trainers'],
-                ['url' => 'casa-clubs.php', 'icon' => 'fa-hotel', 'title' => 'Casa for Clubs'],
+                ['url' => 'about-us', 'icon' => 'fa-address-card', 'title' => 'Casa About Us'],
+                ['url' => 'organiser', 'icon' => 'fa-briefcase', 'title' => 'Casa for Organiser'],
+                ['url' => 'players', 'icon' => 'fa-users', 'title' => 'Casa for Players'],
+                ['url' => 'casa-trainers', 'icon' => 'fa-user-tie', 'title' => 'Casa for Trainers'],
+                ['url' => 'casa-clubs', 'icon' => 'fa-hotel', 'title' => 'Casa for Clubs'],
             ];
             foreach ($navs as $nav): ?>
                 <a href="<?= $nav['url'] ?>" class="category_card">
@@ -479,7 +479,7 @@ $tournamentCssVersion = is_file($tournamentCssPath) ? (string) filemtime($tourna
 
 
 <!-- Extracted Slider Interactivity Script -->
-<script src="/app/script/home.js"></script>
+<script src="/app/script/home/home.js"></script>
 
 <!-- Contact us -->
 <?php

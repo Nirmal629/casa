@@ -57,6 +57,47 @@
     var hasSaved = false;
     var isSaving = false;
     var hasInitialLoaded = false;
+    var sortState = { key: 'player_name', direction: 'asc' };
+
+    function getSortValue(player, key) {
+        var value = player[key];
+        if (key === 'player_name') value = player.player_name || player.player || '';
+        if (key === 'verified_level') value = player.verified_level || player.skill_level || '';
+        if (key === 'current_ranking') value = player.current_ranking || player.rank || null;
+        if (key === 'computed_status') value = player.computed_status || player.status || 'New';
+        if (key === 'computed_preferred') value = player.computed_preferred || player.preferred || 'Saturday';
+        if (key === 'days_since_last_game') value = player.days_since_last_game ?? player.days_ago;
+
+        if (['player_name', 'verified_level', 'computed_status', 'computed_preferred', 'last_played'].indexOf(key) !== -1) {
+            return String(value || '').toLocaleLowerCase();
+        }
+
+        var numeric = Number(value);
+        if (key === 'days_since_last_game' && !Number.isNaN(numeric)) numeric = Math.max(0, numeric);
+        return Number.isNaN(numeric) ? -Infinity : numeric;
+    }
+
+    function sortPlayers() {
+        var key = sortState.key;
+        var direction = sortState.direction === 'asc' ? 1 : -1;
+        cachedPlayersList.sort(function (a, b) {
+            var aValue = getSortValue(a, key);
+            var bValue = getSortValue(b, key);
+            if (aValue < bValue) return -1 * direction;
+            if (aValue > bValue) return 1 * direction;
+            return 0;
+        });
+    }
+
+    function updateSortIndicators() {
+        document.querySelectorAll('.player-sort-button').forEach(function (button) {
+            var active = button.dataset.sortKey === sortState.key;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-sort', active ? (sortState.direction === 'asc' ? 'ascending' : 'descending') : 'none');
+            var indicator = button.querySelector('.sort-indicator');
+            if (indicator) indicator.textContent = active ? (sortState.direction === 'asc' ? '↑' : '↓') : '↕';
+        });
+    }
 
     function escapeHtml(str) {
         if (str === null || str === undefined) return '';
@@ -149,8 +190,8 @@
         var totalGames = parseInt(p.total_games || 0, 10);
         var lastPlayed = p.last_played ? escapeHtml(p.last_played) : '—';
         var daysAgo = (p.last_played !== null && p.days_since_last_game !== undefined && p.days_since_last_game !== null)
-            ? parseInt(p.days_since_last_game, 10)
-            : (p.days_ago !== undefined && p.days_ago !== null ? parseInt(p.days_ago, 10) : '—');
+            ? Math.max(0, parseInt(p.days_since_last_game, 10))
+            : (p.days_ago !== undefined && p.days_ago !== null ? Math.max(0, parseInt(p.days_ago, 10)) : '—');
         var status = p.computed_status || p.status || 'New';
         var preferred = p.computed_preferred || p.preferred || 'Saturday';
 
@@ -262,6 +303,7 @@
                 hasInitialLoaded = true;
                 if (res && res.success && Array.isArray(res.data)) {
                     cachedPlayersList = res.data;
+                    sortPlayers();
                     renderTableRows(currentPage, perPage);
                 } else {
                     cachedPlayersList = [];
@@ -289,6 +331,7 @@
                 hasInitialLoaded = true;
                 if (res && res.success && Array.isArray(res.data)) {
                     cachedPlayersList = res.data;
+                    sortPlayers();
                     renderTableRows(currentPage, perPage);
                 } else {
                     cachedPlayersList = [];
@@ -456,6 +499,21 @@
                 });
             }
         });
+
+        document.querySelectorAll('.player-sort-button').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var key = button.dataset.sortKey;
+                if (sortState.key === key) {
+                    sortState.direction = sortState.direction === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortState = { key: key, direction: 'asc' };
+                }
+                sortPlayers();
+                updateSortIndicators();
+                renderTableRows(1, perPage);
+            });
+        });
+        updateSortIndicators();
 
         var newLevelEl = document.getElementById('newLevel');
         if (newLevelEl) {

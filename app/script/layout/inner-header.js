@@ -1,6 +1,6 @@
 /**
  * Inner Header & Profile Modal Interactivity
- * Location: app/script/inner-header.js
+ * Location: app/script/layout/inner-header.js
  */
 
 document.addEventListener('DOMContentLoaded', function () {

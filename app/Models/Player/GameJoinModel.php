@@ -141,7 +141,7 @@ class GameJoinModel extends Model
                 u.PROFILE_IMAGE
              FROM ca_gamejoin gj
              INNER JOIN ca_users u
-                ON u.ID = gj.USER_ID
+                ON u.ID = gj.USER_ID AND u.LOG_STATUS = \'Y\' AND u.DEL_STATUS = \'N\'
              WHERE gj.GAME_ID = ?'
         );
 
@@ -257,7 +257,7 @@ class GameJoinModel extends Model
             $authCurrency = ($rawCurr === 'CAD' || empty($rawCurr)) ? '$' : $rawCurr;
 
             // Verify gender and skill eligibility using authoritative user profile
-            $userStmt = $this->db->prepare("SELECT ID, GENDER, LEVEL, VERIFIED_LEVEL FROM ca_users WHERE ID = ? LIMIT 1");
+            $userStmt = $this->db->prepare("SELECT ID, GENDER, LEVEL, VERIFIED_LEVEL FROM ca_users WHERE ID = ? AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' LIMIT 1");
             $userStmt->execute([$userId]);
             $playerUser = $userStmt->fetch(PDO::FETCH_ASSOC);
 

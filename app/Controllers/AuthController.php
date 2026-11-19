@@ -173,7 +173,7 @@ class AuthController extends Controller
                 (string) ($user['CITY'] ?? ''),
                 (string) ($user['GAMES'] ?? '')
             );
-            header('Location: ' . appUrl('player/player-hub.php'));
+                header('Location: ' . appUrl('player/hub'));
         } else {
             // Unknown or unauthorized role: NEVER grant host permissions!
             Session::logout();

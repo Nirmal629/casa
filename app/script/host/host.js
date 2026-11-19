@@ -10,14 +10,11 @@ window.CasaHost = window.CasaHost || {};
 
     CasaHost.Utils = {
         parseJson: function (data) {
-            if (typeof data !== 'string') return data;
-            try { return JSON.parse(data); } catch (e) { return null; }
+            return window.Casa.parseJson(data);
         },
         getActionUrl: function (endpoint) {
             endpoint = endpoint || 'api/payment_action.php';
-            return (typeof BASE_URL !== 'undefined' && BASE_URL)
-                ? (BASE_URL.endsWith('/') ? BASE_URL + endpoint : BASE_URL + '/' + endpoint)
-                : '/' + endpoint;
+            return window.Casa.url(endpoint);
         }
     };
 
@@ -179,7 +176,7 @@ window.CasaHost = window.CasaHost || {};
             $('.hostgameupdate_modal').addClass('open');
 
             $.ajax({
-                url: BASE_URL + 'api/get_player_cost.php',
+                url: BASE_URL + 'api/get-player-cost',
                 method: 'POST',
                 data: { event_id: id },
                 dataType: 'json',
@@ -688,7 +685,7 @@ window.CasaHost = window.CasaHost || {};
 
             $.ajax({
                 type: "POST",
-                url: BASE_URL + "api/new-game-host.php",
+                url: BASE_URL + "api/create-event",
                 data: formData,
                 dataType: "json",
                 success: function (response) {
@@ -1320,8 +1317,8 @@ window.CasaHost = window.CasaHost || {};
 
             $.ajax({
                 type: "POST",
-                url: BASE_URL + 'api/view_game_player.php',
-                data: { game_id: gameId, user_id: userId },
+                url: BASE_URL + 'api/view-game-players',
+                data: { game_id: gameId, user_id: userId, view: 'joined', format: 'html' },
                 success: function (response) {
                     $container.html(response);
                     $(".playergameview_modal #playerList").html(response);
@@ -1389,11 +1386,8 @@ window.CasaHost = window.CasaHost || {};
                 data: { user_id: user_id, game_id: game_id, amount: amount },
                 success: function (response) {
                     alert('Payment successfull');
-                    if ($('#unifiedPlayerList').length) {
-                        $('#unifiedPlayerList').html(response);
-                        CasaHost.Modals.loadUnifiedHistory();
-                    }
-                    $(".playergameview_modal #playerList").html(response);
+                    CasaHost.Modals.loadUnifiedPlayers();
+                    CasaHost.Modals.loadUnifiedHistory();
                 },
                 complete: function () {
                     $btn.prop('disabled', false);
@@ -1439,8 +1433,8 @@ window.CasaHost = window.CasaHost || {};
 
             $.ajax({
                 type: "POST",
-                url: BASE_URL + 'api/view_game_player.php',
-                data: { game_id: id, user_id: user_id },
+                url: BASE_URL + 'api/view-game-players',
+                data: { game_id: id, user_id: user_id, view: 'joined', format: 'html' },
                 success: function (response) {
                     $(".playergameview_modal #playerList").html(response);
                     $('.playergameview_modal').addClass('open');

@@ -61,6 +61,9 @@ $router->post('/api/get-player-stats', [HostController::class, 'getPlayerStats']
 $router->get('/api/get_player_stats.php', [HostController::class, 'getPlayerStats'], $hostGuard);
 $router->post('/api/get_player_stats.php', [HostController::class, 'getPlayerStats'], $hostGuard);
 
+$router->get('/api/get-player-cost', [HostController::class, 'getPlayerCost'], $hostGuard);
+$router->post('/api/get-player-cost', [HostController::class, 'getPlayerCost'], $hostGuard);
+
 $router->post('/api/save_rating_by_host.php', [HostController::class, 'saveRatingByHost'], $hostGuard);
 $router->post('/api/save-rating-by-host', [HostController::class, 'saveRatingByHost'], $hostGuard);
 $router->post('/host/api/save_rating_by_host.php', [HostController::class, 'saveRatingByHost'], $hostGuard);
@@ -91,6 +94,7 @@ $router->post('/api/update-player-premium', [HostController::class, 'updatePlaye
 // Search Game Players API (Handles both "Joined Players" and "Add Players" for Hosts, Trainers, and Players)
 $router->post('/api/search_game_players.php', [HostController::class, 'searchGamePlayers'], $gamePlayersGuard);
 $router->post('/api/search-game-players', [HostController::class, 'searchGamePlayers'], $gamePlayersGuard);
+$router->post('/api/view-game-players', [HostController::class, 'viewGamePlayers'], $gamePlayersGuard);
 $router->post('/api/search_game_players', [HostController::class, 'searchGamePlayers'], $gamePlayersGuard);
 $router->get('/api/search_game_players.php', [HostController::class, 'searchGamePlayers'], $gamePlayersGuard);
 $router->get('/api/search-game-players', [HostController::class, 'searchGamePlayers'], $gamePlayersGuard);

@@ -33,8 +33,7 @@
     const path = (window.location.pathname || '').toLowerCase();
 
     const modules = [
-        'app/script/common.js',
-        'app/script/activity-tracker.js'
+        'app/script/core/activity-tracker.js'
     ];
 
     const isHost = path.includes('/host') || !!document.querySelector('[data-page^="host"], .host-container, #host_content');
@@ -43,26 +42,26 @@
     const isAuth = path.includes('/login') || path.includes('/register') || !!document.querySelector('#loginForm, #registerForm, form[action*="login"]');
 
     if (isHost) {
-        modules.push('app/script/host.js');
+        modules.push('app/script/host/host.js');
     }
     if (isPlayer) {
-        modules.push('app/script/player.js');
+        modules.push('app/script/player/player.js');
     }
     if (isTournament) {
-        modules.push('app/script/tournament.js');
+        modules.push('app/script/tournament/tournament.js');
     }
     if (isAuth) {
-        modules.push('app/script/auth.js');
+        modules.push('app/script/auth/auth.js');
     }
 
     const hasLedger = isHost || isPlayer || !!document.querySelector('.monthly-ledger-card, .patmentTb, .playPaymentModal, .PayAmountModal, .playarPayment_game');
     if (hasLedger) {
-        modules.push('app/script/ledger.js');
+        modules.push('app/script/ledger/ledger.js');
     }
 
     // Fallback: If on an unclassified route, load appropriate interactive modules
     if (!isHost && !isPlayer && !isTournament && !isAuth) {
-        modules.push('app/script/auth.js', 'app/script/player.js');
+        modules.push('app/script/auth/auth.js', 'app/script/player/player.js');
     }
 
     const version = `v=${encodeURIComponent(getAppVersion())}`;

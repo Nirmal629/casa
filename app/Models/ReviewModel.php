@@ -26,7 +26,7 @@ class ReviewModel extends Model
         $stmt = $this->db->prepare(
             "SELECT r.MESSAGE, r.PLAYER_ROLE, r.RATING, u.NAME, u.PROFILE_IMAGE
              FROM ca_reviews r
-             JOIN ca_users u ON r.USER_ID = u.ID
+             JOIN ca_users u ON r.USER_ID = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
              WHERE r.STATUS = 'Active'
              ORDER BY r.DATE_CREATED DESC LIMIT ?"
         );

@@ -1,5 +1,6 @@
 <!-----Header------>
 <?php include __DIR__ . "/../../layouts/header/header.php"; ?>
+<link rel="stylesheet" href="/app/Views/css/pages/about-us.css">
 
 <!-----About-Us------->
 <!-- <section class="aboutus_sec bothSide_gap">---->
@@ -117,21 +118,8 @@
 
 <!--<section id="aboutUs_sec" class="aboutus_sec bothSide_gap py-5" -->
 <!--            style="background: linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url('./assets/images/about-bg.jpeg'); background-size: cover; background-position: center;">-->
-<!--<section id="aboutUs_sec" class="aboutus_sec bothSide_gap py-5"-->
-<!--      style="background-image: url('./assets/images/About_us_1.jpg');">-->
-
 <section id="casa_full_image_sec" class="bothSide_gap py-5"
-    style="
-            background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('./assets/images/About_us_1.jpg');
-            background-size: cover;      /* This makes the image fit the whole area */
-            background-position: top center; /* This ensures the middle of the image is always visible */
-            background-repeat: no-repeat;
-            background-attachment: fixed; /* Use 'scroll' 'fixed' for a parallax scrolling effect */
-            width: 100%;
-            min-height: 60vh;            /* Ensures the image has enough vertical space to show up */
-            display: flex;
-            align-items: center;
-         ">
+    class="about-hero">
     <div class="cust_container px-4">
 
         <div class="text-center mb-5">
@@ -140,8 +128,8 @@
             <h2 class="heading white fw-bold mb-4 w-100 text-center">Welcome to Casa Games</h2>
 
             <div class="d-flex flex-column align-items-center">
-                <div style="max-width: 800px;">
-                    <p class="desc text-white fw-bold mb-3 text-center" style="font-size: 1.2rem; line-height: 1.4;">
+                <div class="about-copy">
+                    <p class="desc text-white fw-bold mb-3 text-center about-lead">
                         At Casa, we don’t just play badminton — we elevate it.
                     </p>
                     <p class="text-white opacity-100 text-center mb-0" style="line-height: 1.8; font-size: 1.05rem;">

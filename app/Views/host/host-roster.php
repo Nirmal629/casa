@@ -26,7 +26,7 @@ try {
                u.VERIFIED_LEVEL as player_vlevel, u.LEVEL as player_level
         FROM ca_player_club_status pcs
         JOIN ca_clubs c ON pcs.club_id = c.id
-        JOIN ca_users u ON pcs.player_id = u.ID
+        JOIN ca_users u ON pcs.player_id = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
         WHERE pcs.host_id = ? AND pcs.status = 'pending'
         ORDER BY pcs.created_at DESC
     ");
@@ -42,7 +42,7 @@ try {
                u.VERIFIED_LEVEL as player_vlevel, u.LEVEL as player_level
         FROM ca_player_club_status pcs
         JOIN ca_clubs c ON pcs.club_id = c.id
-        JOIN ca_users u ON pcs.player_id = u.ID
+        JOIN ca_users u ON pcs.player_id = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
         WHERE pcs.host_id = ? AND pcs.status = 'accepted'
         ORDER BY c.club_name ASC, u.NAME ASC
     ");

@@ -1,5 +1,5 @@
 /**
- * Generic User Activity Tracking Script - Location: app/script/activity-tracker.js
+ * Generic User Activity Tracking Script - Location: app/script/core/activity-tracker.js
  * Automatically tracks tab, sub-tab, modal, store, cart, and payment actions across the platform.
  * Emits non-blocking logs to /api/log_tab_activity.php for ca_player_logs.
  */
