@@ -43,6 +43,9 @@ $eventtotalplayerCostt = isset($_POST['eventtotalplayerCostt']) ? validate_input
 $profitloss = isset($_POST['profitloss']) ? validate_input($_POST['profitloss']) : null;
 $courtconfirmed = isset($_POST['courtconfirmed']) ? (int)validate_input($_POST['courtconfirmed']) : null;
 $isCancelled = strcasecmp((string) $status, 'Cancelled') === 0;
+if ($isCancelled) {
+    $status = 'CANCELLED';
+}
 
 // A cancelled game must not retain operational or player financial values.
 // Keep the event row for history, but clear all amounts used by the completed
@@ -117,6 +120,7 @@ $sql = "UPDATE ca_events
             EVENT_DESCRIPTION = '$event_description',
             EVENT_MESSAGE = '$event_message',
             STATUS = '$status',
+            cancelledAt = " . ($isCancelled ? 'NOW()' : 'cancelledAt') . ",
             FACILITY_COST='$facilitycost',
             ACCESSORIES_COST='$accessoriesCost',
             SNACKS_COST='$snackscost',

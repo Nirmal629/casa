@@ -48,6 +48,38 @@ html {
   transform: translateY(-1px) translateZ(0);
 }
 
+.session-card-cancelled {
+  position: relative;
+  filter: grayscale(.7);
+  background: #f1f1f1 !important;
+  opacity: .78;
+}
+
+.session-card-cancelled.player_cards {
+  pointer-events: none;
+}
+
+.session-card-cancelled .session-cancelled-stamp {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  z-index: 20;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  padding: 8px 18px;
+  border: 3px solid rgba(185, 28, 28, .72);
+  color: rgba(185, 28, 28, .82);
+  background: rgba(254, 226, 226, .58);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.session-card-cancelled .session-btn-cancelled {
+  cursor: not-allowed;
+}
+
 .discoverGames_card.session-card.player_cards::before,
 .discoverGames_card.sports-session-card.player_cards::before {
   display: none !important;

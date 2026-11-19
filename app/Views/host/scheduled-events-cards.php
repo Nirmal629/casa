@@ -20,6 +20,7 @@ if (!empty($events)):
         $eventDateStr = $event['EVENT_DATE'] ?? date('Y-m-d');
         $eventStartTimeStr = $event['EVENT_TIME'] ?? '00:00:00';
         $eventEndTimeStr = $event['TO_TIME'] ?? '';
+        $isCancelled = in_array(strtoupper(trim((string) ($event['STATUS'] ?? ''))), ['CANCELLED', 'C'], true);
 
         $eventTimezone = $event['EVENT_TIMEZONE'] ?? null;
         $eventDateTime = strtotime($eventDateStr . ' ' . $eventStartTimeStr);
@@ -106,7 +107,10 @@ if (!empty($events)):
             }
         }
 
-        if ($isExpired) {
+        $isExpiredForActions = $isExpired && !$isCancelled;
+        if ($isPlayer && $isCancelled) {
+            $action = "<span class='badge bg-secondary session-rsvp-btn session-btn-cancelled'><i class='fa-solid fa-ban me-1'></i>Cancelled</span>";
+        } elseif ($isExpiredForActions) {
             if ($isUserJoinedActive) {
                 $action = "<span class='badge bg-secondary session-rsvp-btn session-btn-completed' title='You attended this session'><i class='fa-solid fa-circle-check me-1'></i>Completed</span>";
             } else {
@@ -127,9 +131,14 @@ if (!empty($events)):
                 }
             }
         }
-        $costFormatted = !empty($event_cost) ? htmlspecialchars($event_currency . ' ' . (is_numeric($event_cost) ? number_format((float) $event_cost, 2) : $event_cost)) : 'Free';
+        $costFormatted = $isCancelled
+            ? '—'
+            : (!empty($event_cost) ? htmlspecialchars($event_currency . ' ' . (is_numeric($event_cost) ? number_format((float) $event_cost, 2) : $event_cost)) : 'Free');
         ?>
-        <article class='discoverGames_card <?= $isPlayer ? 'player_cards sports-session-card' : '' ?> session-card <?= $isExpired ? 'session-card-expired' : '' ?>' data-event-id='<?= $event_id ?>' style='<?= (!empty($bgClass) && $isPlayer) ? 'background-color:' . $bgClass . ';' : '' ?>'>
+        <article class='discoverGames_card <?= $isPlayer ? 'player_cards sports-session-card' : '' ?> session-card <?= $isExpired ? 'session-card-expired' : '' ?> <?= $isCancelled ? 'session-card-cancelled' : '' ?>' data-event-id='<?= $event_id ?>' style='<?= (!empty($bgClass) && $isPlayer && !$isCancelled) ? 'background-color:' . $bgClass . ';' : '' ?>'>
+            <?php if ($isCancelled): ?>
+                <div class='session-cancelled-stamp' aria-label='Cancelled'>CANCELLED</div>
+            <?php endif; ?>
             <!-- Top Sport Header Bar -->
             <header class='session-card-header'>
                 <div class='session-card-title-wrap'>
@@ -163,7 +172,7 @@ if (!empty($events)):
                     <!-- Modern Floating Action Dock (Host Actions) -->
                     <nav class='session-action-dock' aria-label='Session Actions'>
                         <!-- Invite / Add Players -->
-                        <?php if ($isExpired): ?>
+                        <?php if ($isExpiredForActions): ?>
                             <span class='dock-btn dock-btn-invite disabled' title='Cannot invite to an expired session'>
                                 <i class='fa fa-user-plus'></i>
                             </span>
@@ -328,7 +337,15 @@ if (!empty($events)):
                 </div>
 
                 <!-- Bottom Court Status Bar with Radar Pulse -->
-                <?php if ($isExpired): ?>
+                <?php if ($isCancelled): ?>
+                    <div class='session-court-status session-court-status-expired'>
+                        <div class='session-court-status-left'>
+                            <i class='fa-solid fa-ban' style='color: #b91c1c; font-size: 11px; margin-right: 4px;'></i>
+                            <span class='session-court-status-text session-court-status-expired-text'>Session cancelled</span>
+                        </div>
+                        <span class='session-court-badge session-court-badge-expired'>CANCELLED</span>
+                    </div>
+                <?php elseif ($isExpired): ?>
                     <div class='session-court-status session-court-status-expired'>
                         <div class='session-court-status-left'>
                             <i class='fa-solid fa-flag-checkered' style='color: #64748b; font-size: 11px; margin-right: 4px;'></i>
