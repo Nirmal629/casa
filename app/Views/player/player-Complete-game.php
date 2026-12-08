@@ -211,11 +211,11 @@ $currentMonth = date('n'); // 1-12 (no leading zero)
                     <span>
                         Court: " . ($event_court == 0 ? 'NA' : $event_court) . "
                         </span>
-            
+
                         <span>
                             $event_currency $event_cost
                         </span>
-                    
+            
                     </div>
                 </div>
             </div>";

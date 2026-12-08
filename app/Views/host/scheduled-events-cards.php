@@ -244,12 +244,12 @@ if (!empty($events)):
                     <div class='session-col-right'>
                         <div class='session-stats-row'>
                             <!-- JOINED Box -->
-                            <div class='session-stat-card session-stat-joined' tabindex='0' data-bs-toggle='popover' data-bs-trigger='hover' data-bs-placement='top' data-bs-content='Total Joined: <?= $countTotalJoin ?>'>
+                            <div class='session-stat-card session-stat-joined'>
                                 <span class='stat-label'>JOINED</span>
                                 <span class='stat-value'><?= $countTotalJoin ?></span>
                             </div>
                             <!-- CONFIRM Box -->
-                            <div class='session-stat-card session-stat-confirm' tabindex='0' data-bs-toggle='popover' data-bs-trigger='hover' data-bs-placement='top' data-bs-content='Total Confirmed: <?= $countTotalConfirmed ?>'>
+                            <div class='session-stat-card session-stat-confirm'>
                                 <span class='stat-label'>CONFIRM</span>
                                 <span class='stat-value'><?= $countTotalConfirmed ?></span>
                             </div>

@@ -180,7 +180,7 @@ include('sidebar.php');
 							<label class="col-md-3 control-label">Event Currency <span>*</span></label>
 							<div class="col-md-6">
 								<select name="event_currency" id="event_currency" class="form-control">
-									<option value="CAD">CAD</option>
+									<option value="$" selected>$</option>
 									<option value="USD">USD</option>
 								</select>
 							</div>

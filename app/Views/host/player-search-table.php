@@ -1,6 +1,7 @@
 <?php
 
 $isJoinedOnly = !empty($isJoinedOnly) || (($viewMode ?? '') === 'joined');
+$hidePlayerAmount = !empty($hidePlayerAmount);
 $joinedList = $joined ?? ($players['joined'] ?? []);
 $notJoinedList = $notJoined ?? ($players['not_joined'] ?? []);
 $playerList = $isJoinedOnly
@@ -38,7 +39,7 @@ if (!empty($playerList)):
                         <th style='width: 30px;'>#</th>
                         <th class='text-start'>Name</th>
                         <th style='width: 70px;'>Gender</th>
-                        <th style='width: 80px;'>Amount</th>
+                        <?php if (!$hidePlayerAmount): ?><th style='width: 80px;'>Amount</th><?php endif; ?>
                         <th style='width: 80px;'>Level</th>
                         <th style='width: 150px;'>Joined At</th>
                         <th style='width: 55px;'>Copy</th>
@@ -70,7 +71,7 @@ if (!empty($playerList)):
                             <td><?= $i++ ?></td>
                             <td class='text-start fw-bold'><?= $displayName ?></td>
                             <td><?= $displayGender ?></td>
-                            <td class='fw-semibold text-success'><?= $curr . ' ' . $priceFormatted ?></td>
+                            <?php if (!$hidePlayerAmount): ?><td class='fw-semibold text-success'><?= $curr . ' ' . $priceFormatted ?></td><?php endif; ?>
                             <td><span class='badge bg-info'><?= $displayLevel ?></span></td>
                             <td><?= !empty($player['JOINED_AT']) ? htmlspecialchars(date('M d, Y h:i A', strtotime((string) $player['JOINED_AT'])), ENT_QUOTES, 'UTF-8') : '—' ?></td>
                             <td>

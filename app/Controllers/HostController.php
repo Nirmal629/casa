@@ -739,6 +739,7 @@ class HostController extends Controller
                     'hostId'        => $eventDetails['hostId'],
                     'eventCost'     => $eventDetails['cost'],
                     'eventCurrency' => $eventDetails['currency'],
+                    'hidePlayerAmount' => ($authUserType === 'player'),
                     'event'         => array_merge($ev, [
                         'EVENT_COST'     => $eventDetails['cost'],
                         'EVENT_CURRENCY' => $eventDetails['currency'],
@@ -1318,8 +1319,12 @@ class HostController extends Controller
         if ($canViewSpecialTabs) {
             try {
                 $eventsByDay = $this->loadDefaultEventsByDay($hostId, $eventsByDay);
-                $venues = $this->db->query('SELECT NAME FROM ca_venue ORDER BY NAME ASC')->fetchAll(PDO::FETCH_ASSOC);
-                $categories = $this->db->query('SELECT NAME FROM ca_event_category ORDER BY NAME ASC')->fetchAll(PDO::FETCH_ASSOC);
+                $venueStmt = $this->db->prepare('SELECT NAME FROM ca_venue WHERE (HOST_ID IS NULL OR HOST_ID = :host_id) AND STATUS = 1 ORDER BY NAME ASC');
+                $venueStmt->execute([':host_id' => $hostId]);
+                $venues = $venueStmt->fetchAll(PDO::FETCH_ASSOC);
+                $categoryStmt = $this->db->prepare('SELECT NAME FROM ca_event_category WHERE (HOST_ID IS NULL OR HOST_ID = :host_id) AND STATUS = 1 ORDER BY NAME ASC');
+                $categoryStmt->execute([':host_id' => $hostId]);
+                $categories = $categoryStmt->fetchAll(PDO::FETCH_ASSOC);
             } catch (Throwable $e) {
                 \error_log('[HostController::loadDashboardSpecialData Error] ' . $e->getMessage());
             }

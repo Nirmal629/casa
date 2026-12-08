@@ -15,6 +15,8 @@ final class Bridie
         public readonly ?int $hostId = null,
         #[Column('BIRDIE_COST')]
         public readonly ?float $birdieCost = null,
+        #[Column('BIRDIE_PRICE')]
+        public readonly ?float $birdiePrice = null,
         #[Column('BIRDIE_NAME')]
         public readonly ?string $birdieName = null,
     ) {
@@ -26,6 +28,7 @@ final class Bridie
             id: isset($row['ID']) ? (int) $row['ID'] : null,
             hostId: isset($row['HOST_ID']) ? (int) $row['HOST_ID'] : null,
             birdieCost: isset($row['BIRDIE_COST']) ? (float) $row['BIRDIE_COST'] : null,
+            birdiePrice: isset($row['BIRDIE_PRICE']) ? (float) $row['BIRDIE_PRICE'] : null,
             birdieName: $row['BIRDIE_NAME'] ?? null,
         );
     }

@@ -35,6 +35,8 @@ final class Club
         public readonly ?string $logo = null,
         #[Column('join_type')]
         public readonly ?string $joinType = null,
+        #[Column('CURRENCY')]
+        public readonly ?string $currency = '$',
         #[Column('status')]
         public readonly ?string $status = null,
         #[Column('created_at')]
@@ -60,6 +62,7 @@ final class Club
             costInfo: $row['cost_info'] ?? null,
             logo: $row['logo'] ?? null,
             joinType: $row['join_type'] ?? null,
+            currency: $row['CURRENCY'] ?? ($row['currency'] ?? '$'),
             status: $row['status'] ?? null,
             createdAt: $row['created_at'] ?? null,
             updatedAt: $row['updated_at'] ?? null,

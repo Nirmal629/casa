@@ -51,7 +51,7 @@
 
     var cachedPlayersList = [];
     var currentPage = 1;
-    var perPage = 10;
+    var perPage = 100;
     var currentStatsXhr = null;
     var searchDebounceTimer = null;
     var hasSaved = false;
@@ -109,28 +109,20 @@
     function getRankBadgeHtml(rankVal, prevRankVal) {
         var num = parseInt(rankVal, 10);
         if (!num || num <= 0) return '—';
-        var badges = {
-            1: '<span class="rank-badge rank-1" title="Rank #1">🥇 #1</span>',
-            2: '<span class="rank-badge rank-2" title="Rank #2">🥈 #2</span>',
-            3: '<span class="rank-badge rank-3" title="Rank #3">🥉 #3</span>'
-        };
-        var baseBadge = badges[num] || `<span class="rank-badge rank-other" title="Rank #${num}">#${num}</span>`;
+        return String(num);
+    }
 
-        var prev = parseInt(prevRankVal, 10);
-        var trendHtml = '';
-        if (prev && prev > 0 && prev !== num) {
-            if (num < prev) {
-                // Better position (e.g. was #5, now #3 -> promoted by 2)
-                var diff = prev - num;
-                trendHtml = `<span class="rank-trend up" title="Promoted from #${prev} (+${diff})">▲${diff}</span>`;
-            } else {
-                // Worse position (e.g. was #3, now #4 -> demoted by 1)
-                var diff = num - prev;
-                trendHtml = `<span class="rank-trend down" title="Demoted from #${prev} (-${diff})">▼${diff}</span>`;
-            }
-        }
+    function getSkillLabel(level) {
+        return {
+            'Beginner': 'BEG', 'Amateur': 'AME', 'Intermediate': 'INT',
+            'Intermediate +': 'INT+', 'Intermediate+': 'INT+', 'Advanced': 'ADV'
+        }[String(level || '').trim()] || 'BEG';
+    }
 
-        return `<div class="rank-wrap">${baseBadge}${trendHtml}</div>`;
+    function getPlayerDisplayName(name) {
+        var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length < 2) return parts[0] || '';
+        return parts[0] + ' ' + parts[parts.length - 1].charAt(0).toUpperCase();
     }
 
     function getStatusBadgeHtml(status) {
@@ -173,6 +165,8 @@
         var pId = parseInt(p.player_id, 10);
         var pName = p.player_name || p.player || '';
         var pLevel = p.verified_level || p.skill_level || 'Beginner';
+        var pSkillLabel = getSkillLabel(pLevel);
+        var pDisplayName = getPlayerDisplayName(pName);
         var pillClass = String(pLevel).toLowerCase().replace(/[\s+]/g, '');
         var pGender = p.gender || 'Male';
         var pRankNum = parseInt(p.current_ranking || p.rank, 10) || 0;
@@ -198,8 +192,8 @@
         return `
           <tr data-name="${escapeHtml(pName.toLowerCase())}" data-level="${escapeHtml(pLevel)}" data-status="${escapeHtml(status)}" data-gender="${escapeHtml(pGender)}">
             <td class="text-center text-muted fw-semibold">${slNo}</td>
-            <td><div class="name">${escapeHtml(pName)}</div></td>
-            <td><span class="pill ${pillClass}">${escapeHtml(pLevel)}</span></td>
+            <td><div class="name">${escapeHtml(pDisplayName)}</div></td>
+            <td><span class="pill ${pillClass}">${escapeHtml(pSkillLabel)}</span></td>
             <td class="text-center">${rankHtml}</td>
             <td class="text-center day ${mon ? 'has' : ''}">${mon}</td>
             <td class="text-center day ${tue ? 'has' : ''}">${tue}</td>

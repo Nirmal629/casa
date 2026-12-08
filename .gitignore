@@ -11,6 +11,7 @@ migration_output.txt
 
 # Runtime-generated files
 *.log
+/graphify-out/
 
 # User-uploaded tournament banners
 /admin/assets/images/tournaments_banner/

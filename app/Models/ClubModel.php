@@ -15,7 +15,7 @@ class ClubModel extends Model
     protected array $fillable = [
         'host_id', 'club_name', 'game_type', 'category', 'country',
         'province', 'city', 'club_info', 'schedule', 'cost_info',
-        'logo', 'join_type', 'status'
+        'logo', 'join_type', 'status', 'store', 'tournament', 'currency'
     ];
 
     public function __construct(?PDO $pdo = null)

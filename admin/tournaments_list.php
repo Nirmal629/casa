@@ -1,5 +1,6 @@
 <?php
-require_once __DIR__ . '/../config/env.php';
+// Environment configuration lives under app/Config in this project.
+require_once __DIR__ . '/../app/Config/env.php';
 
 include('header.php');
 include('sidebar.php');

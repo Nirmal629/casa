@@ -433,7 +433,7 @@ class PlayerController extends Controller
     {
         $clubs = [];
         try {
-            $baseClubSql = "SELECT c.id, c.club_name, c.club_info, c.cost_info, c.schedule, c.logo, c.game_type, c.country, c.province, c.city, c.created_at, c.host_id, u.NAME as host_name, u.PROFILE_IMAGE as host_img
+            $baseClubSql = "SELECT c.id, c.club_name, c.club_info, c.cost_info, c.schedule, c.logo, c.game_type, c.country, c.province, c.city, c.created_at, c.host_id, c.STORE, c.TOURNAMENT, u.NAME as host_name, u.PROFILE_IMAGE as host_img
                             FROM ca_clubs c
                             JOIN ca_users u ON c.host_id = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
                             WHERE c.status = 'Active'";
@@ -673,7 +673,8 @@ class PlayerController extends Controller
         $gameId = (int) ($_POST['ID'] ?? ($_POST['game_id'] ?? 0));
         $hostId = (int) ($_POST['HOST_ID'] ?? ($_POST['host_id'] ?? ($_SESSION['mapped_host_id'] ?? 0)));
         $cost = (float) ($_POST['EVENT_COST'] ?? ($_POST['cost'] ?? 0));
-        $currency = trim((string) ($_POST['EVENT_CURRENCY'] ?? ($_POST['currency'] ?? 'CAD')));
+        $currency = trim((string) ($_POST['EVENT_CURRENCY'] ?? ($_POST['currency'] ?? '$')));
+        if ($currency === 'CAD' || $currency === '') $currency = '$';
 
         if ($userId <= 0 || $gameId <= 0) {
             http_response_code(400);
@@ -1104,22 +1105,14 @@ class PlayerController extends Controller
                         <div class='d-flex align-items-center justify-content-between gap-1 mb-1'>
                             <span>Total Joined:</span>
                             <span class='slots-count badge bg-secondary m-0'
-                                  tabindex='0'
-                                  data-bs-toggle='popover'
-                                  data-bs-trigger='click'
-                                  data-bs-placement='top'
-                                  data-bs-content='Total Joined: {$countTotalJoin}'>
+                                  aria-label='Total Joined: {$countTotalJoin}'>
                                 {$countTotalJoin}
                             </span>
                         </div>
                         <div class='d-flex align-items-center justify-content-between gap-1 mb-1'>
                             <span>Confirmed:</span>
                             <span class='slots-count badge bg-secondary m-0'
-                                  tabindex='0'
-                                  data-bs-toggle='popover'
-                                  data-bs-trigger='click'
-                                  data-bs-placement='top'
-                                  data-bs-content='Total Confirmed: {$countTotalConfirmed}'>
+                                  aria-label='Total Confirmed: {$countTotalConfirmed}'>
                                 {$countTotalConfirmed}
                             </span>
                         </div>

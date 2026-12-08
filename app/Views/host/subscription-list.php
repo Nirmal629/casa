@@ -156,12 +156,12 @@ $assetPrefix = function_exists('appBasePath') ? appBasePath() : '/';
                                     <div class="session-col-right">
                                         <div class="session-stats-row">
                                             <!-- Day Stat Card -->
-                                            <div class="session-stat-card session-stat-joined" title="Template Recurring Day">
+                                            <div class="session-stat-card session-stat-joined">
                                                 <span class="stat-label">DAY</span>
                                                 <span class="stat-value" style="font-size: 16px; font-weight: 800; letter-spacing: 0.5px;"><?= htmlspecialchars($dayAbbr) ?></span>
                                             </div>
                                             <!-- Recurs Stat Card -->
-                                            <div class="session-stat-card session-stat-confirm" title="Recurrence Frequency">
+                                            <div class="session-stat-card session-stat-confirm">
                                                 <span class="stat-label">RECURS</span>
                                                 <span class="stat-value" style="font-size: 13px; font-weight: 800; letter-spacing: 0.5px;">WEEKLY</span>
                                             </div>

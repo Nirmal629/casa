@@ -82,7 +82,7 @@ $cssPrefix = $assetPrefix ?? (strpos($_SERVER['REQUEST_URI'] ?? '', '/host/') !=
 
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="Tournament-tab" data-bs-toggle="tab" data-bs-target="#Tournament"
-                            type="button" role="tab" aria-controls="Tournament" aria-selected="false">
+                            type="button" role="tab" aria-controls="Tournament" aria-selected="false" title="Tournament feature coming soon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
                                 viewBox="0 0 16 16">
                                 <path
@@ -117,7 +117,17 @@ $cssPrefix = $assetPrefix ?? (strpos($_SERVER['REQUEST_URI'] ?? '', '/host/') !=
                         </button>
                     </li>
 
-                    <?php if ($canViewSpecialTabs): ?>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="playerstats-tab" data-bs-toggle="tab" data-bs-target="#playerstats"
+                            type="button" role="tab" aria-controls="playerstats" aria-selected="false">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M0 0h1v15h15v1H0V0zm10 10h2v5h-2v-5zm-4-3h2v8H6V7zm-4 5h2v3H2v-3zm8-7h2v10h-2V5z" />
+                            </svg>
+                            <span>Players</span>
+                        </button>
+                    </li>
+
+                    <?php if (true): ?>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="Subscription-tab" data-bs-toggle="tab"
                                 data-bs-target="#Subscription" type="button" role="tab" aria-controls="Subscription"
@@ -130,17 +140,6 @@ $cssPrefix = $assetPrefix ?? (strpos($_SERVER['REQUEST_URI'] ?? '', '/host/') !=
                                         d="M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 10.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z" />
                                 </svg>
                                 <span>Subscribe</span>
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="playerstats-tab" data-bs-toggle="tab" data-bs-target="#playerstats"
-                                type="button" role="tab" aria-controls="playerstats" aria-selected="false">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
-                                    viewBox="0 0 16 16">
-                                    <path
-                                        d="M0 0h1v15h15v1H0V0zm10 10h2v5h-2v-5zm-4-3h2v8H6V7zm-4 5h2v3H2v-3zm8-7h2v10h-2V5z" />
-                                </svg>
-                                <span>Players</span>
                             </button>
                         </li>
                     <?php endif; ?>

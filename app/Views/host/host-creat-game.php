@@ -1,6 +1,7 @@
 <!-----new-game-host------>
 <?php
 $conn = \App\Config\Database::getMysqli();
+$currentHostId = (int)($_SESSION['user_id'] ?? 0);
 $event_venue = $event_venue ?? '';
 $desc = '';
 $formToast = $_SESSION['flash_toast'] ?? null;
@@ -53,7 +54,7 @@ if ($result && mysqli_num_rows($result) > 0) {
                     <option value="INR">INR</option>
                     <!--<option value="EUR">EUR</option>-->
                     <!--<option value="GBP">GBP</option>-->
-                    <option value="CAD">CAD</option>
+                    <option value="$" selected>$</option>
                     <!-- Add more currencies as needed -->
                 </select>
             </div>
@@ -70,7 +71,7 @@ if ($result && mysqli_num_rows($result) > 0) {
                     <!--<option value="CornerBank">Corner Bank</option>-->
                     <option value="">-- Select Venue --</option>
                     <?php
-                    $sqlVenue = "SELECT NAME FROM ca_venue ORDER BY NAME ASC";
+                    $sqlVenue = "SELECT NAME FROM ca_venue WHERE (HOST_ID IS NULL OR HOST_ID = {$currentHostId}) AND STATUS = 1 ORDER BY NAME ASC";
                     $resVenue = mysqli_query($conn, $sqlVenue);
             
                     if ($resVenue && mysqli_num_rows($resVenue) > 0) {
@@ -106,7 +107,7 @@ if ($result && mysqli_num_rows($result) > 0) {
                     <!--<option value="Outing">Outing</option>-->
                     <!--<option value="Service">Service</option>-->
                     <?php
-                    $sqlVenue = "SELECT NAME FROM ca_event_category ORDER BY NAME ASC";
+                    $sqlVenue = "SELECT NAME FROM ca_event_category WHERE (HOST_ID IS NULL OR HOST_ID = {$currentHostId}) AND STATUS = 1 ORDER BY NAME ASC";
                     $resVenue = mysqli_query($conn, $sqlVenue);
             
                     if ($resVenue && mysqli_num_rows($resVenue) > 0) {
@@ -114,7 +115,7 @@ if ($result && mysqli_num_rows($result) > 0) {
                             $venueName = htmlspecialchars($row['NAME'], ENT_QUOTES, 'UTF-8');
             
                             // If you want to pre-select based on edit mode:
-                            $selected = ($venueName == $event_venue) ? "selected" : "";
+                            $selected = ($venueName == ($event_category ?? '')) ? "selected" : "";
             
                             echo "<option value=\"$venueName\" $selected>$venueName</option>";
                         }
@@ -277,4 +278,7 @@ if ($result && mysqli_num_rows($result) > 0) {
 </script>
 
 <?= renderDynamicCalendarInit(['date' => '#eventDate', 'freezeDate' => '#freezeDate', 'fromTime' => '#eventTime', 'toTime' => '#toTime', 'freezeTime' => '#freezeTime', 'freezeType' => '#freezeType']) ?>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const venue=document.getElementById('eventVenue'),category=document.getElementById('eventCategory');if(!venue||!category)return;const refresh=async()=>{try{const r=await fetch('/api/host_resources.php?ts='+Date.now(),{headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});const j=await r.json();if(!j.success)return;[[venue,j.data.venue||[]],[category,j.data.category||[]]].forEach(([select,items])=>{const current=select.value;select.innerHTML='<option value="">-- Select --</option>';items.forEach(name=>{const o=new Option(name,name);if(name===current)o.selected=true;select.add(o)})})}catch(e){}};venue.addEventListener('click',refresh);category.addEventListener('click',refresh);});
+</script>
 

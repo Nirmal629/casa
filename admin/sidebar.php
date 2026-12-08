@@ -122,6 +122,13 @@ if (session_status() === PHP_SESSION_NONE) {
 
 							<!-- User Section -->
 
+							<li>
+								<a href="clubs_setting.php">
+									<i class="fa fa-building" aria-hidden="true"></i>
+									<span>Clubs Settings</span>
+								</a>
+							</li>
+
 							<li class="nav-parent">
 
 							<li>
