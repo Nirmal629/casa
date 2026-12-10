@@ -13,7 +13,9 @@ $filePath = __DIR__ . $path;
 // Normalize the front-controller script name. PHP's built-in server can set
 // SCRIPT_NAME to the requested virtual path, while Apache rewrite uses
 // /index.php. The application router must see the same value in both cases.
-$_SERVER['SCRIPT_NAME'] = '/index.php';
+if (PHP_SAPI === 'cli-server') {
+    $_SERVER['SCRIPT_NAME'] = '/index.php';
+}
 
 // host/ and player/ are virtual MVC route prefixes in every environment.
 // Do not let a local server treat them as physical directories/files.
