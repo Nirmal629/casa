@@ -37,7 +37,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['resource_action'])) {
         $stmt->execute(); $resourceMessage=ucfirst($action).' saved.'; $resourceTab=$action;
     }
 }
-$descStmt=$conn->prepare('SELECT DESCRIPTION FROM ca_description WHERE HOST_ID=? LIMIT 1'); $descStmt->bind_param('i',$hostId); $descStmt->execute(); $hostDescription=$descStmt->get_result()->fetch_assoc()['DESCRIPTION'] ?? '';
+$hostDescription = '';
+$descStmt = $conn->prepare('SELECT DESCRIPTION FROM ca_description WHERE HOST_ID=? LIMIT 1');
+if ($descStmt instanceof mysqli_stmt) {
+    $descStmt->bind_param('i', $hostId);
+    $descStmt->execute();
+    $hostDescription = $descStmt->get_result()->fetch_assoc()['DESCRIPTION'] ?? '';
+} else {
+    error_log('[Host account] Unable to load ca_description for host: ' . $conn->error);
+}
 $catStmt=$conn->prepare('SELECT ID,NAME,HOST_ID,STATUS FROM ca_event_category WHERE (HOST_ID IS NULL OR HOST_ID=?) AND STATUS<>3 ORDER BY NAME'); $catStmt->bind_param('i',$hostId); $catStmt->execute(); $hostCategories=$catStmt->get_result();
 $venueStmt=$conn->prepare('SELECT ID,NAME,HOST_ID,STATUS FROM ca_venue WHERE (HOST_ID IS NULL OR HOST_ID=?) AND STATUS<>3 ORDER BY NAME'); $venueStmt->bind_param('i',$hostId); $venueStmt->execute(); $hostVenues=$venueStmt->get_result();
 
