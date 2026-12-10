@@ -1,6 +1,22 @@
 // Casa Shared Utility & Helper Layer (M7.1)
 window.Casa = window.Casa || {};
 
+/** Shared application URL and response helpers. */
+window.Casa.url = function (endpoint) {
+    endpoint = String(endpoint || '').replace(/^\/+/, '');
+    var base = (typeof window.BASE_URL === 'string' && window.BASE_URL)
+        ? window.BASE_URL
+        : '/';
+    if (!base.endsWith('/')) base += '/';
+    return base + endpoint;
+};
+
+window.Casa.parseJson = function (value, fallback) {
+    if (value && typeof value === 'object') return value;
+    if (typeof value !== 'string' || value.trim() === '') return fallback === undefined ? null : fallback;
+    try { return JSON.parse(value); } catch (e) { return fallback === undefined ? null : fallback; }
+};
+
 /** Get current CSRF token */
 window.Casa.csrfToken = function () {
     var meta = document.querySelector('meta[name="csrf-token"]');

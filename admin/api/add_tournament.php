@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($host_id <= 0) {
             throw new Exception('Please select a host.');
         }
-        $hostStmt = $conn->prepare("SELECT NAME FROM ca_users WHERE ID = ? AND USERTYPE = 'Host' AND DEL_STATUS = 'N'");
+        $hostStmt = $conn->prepare("SELECT NAME FROM ca_users WHERE ID = ? AND USERTYPE = 'Host' AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N'");
         $hostStmt->execute([$host_id]);
         $host_name = $hostStmt->fetchColumn();
         if ($host_name === false) {

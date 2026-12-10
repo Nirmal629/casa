@@ -64,7 +64,7 @@ class HomeController extends Controller
                 exit;
 
             case 'player':
-                header('Location: ' . appUrl('player/player-hub.php'));
+                header('Location: ' . appUrl('player/hub'));
                 exit;
 
             default:
@@ -272,7 +272,7 @@ class HomeController extends Controller
                 u.PROFILE_IMAGE
             FROM ca_reviews r
             INNER JOIN ca_users u
-                ON u.ID = r.USER_ID
+                ON u.ID = r.USER_ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
             WHERE r.STATUS = 'Active'
             ORDER BY r.DATE_CREATED DESC
             LIMIT " . self::REVIEW_LIMIT;

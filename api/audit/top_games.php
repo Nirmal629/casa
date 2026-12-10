@@ -40,7 +40,7 @@ try {
     } else {
         $cond = "1=1";
         if ($metric === 'completed') $cond = "cg.CONFIRMED = 'Y' AND e.STATUS = 'Completed'";
-        if ($metric === 'abandoned') $cond = "(e.STATUS = 'Cancelled' OR (e.STATUS = 'Completed' AND cg.CONFIRMED = 'N'))";
+        if ($metric === 'abandoned') $cond = "(UPPER(e.STATUS) = 'CANCELLED' OR (e.STATUS = 'Completed' AND cg.CONFIRMED = 'N'))";
         $stmt = $pdo->prepare("
             SELECT cg.GAME_ID AS id,
                    COUNT(*)                        AS value,

@@ -1,0 +1,1 @@
+ALTER TABLE `ca_birdie` ADD COLUMN IF NOT EXISTS `STATUS` enum('Active','Inactive') NOT NULL DEFAULT 'Active' AFTER `BIRDIE_PRICE`;

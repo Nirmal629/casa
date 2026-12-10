@@ -45,7 +45,7 @@ class PlayerController extends Controller
 
         try {
             $stmt = $this->db->prepare(
-                "SELECT 1 FROM ca_users WHERE ID = ? AND LOWER(USERTYPE) IN ('host', 'trainer') LIMIT 1"
+                "SELECT 1 FROM ca_users WHERE ID = ? AND LOWER(USERTYPE) IN ('host', 'trainer') AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' LIMIT 1"
             );
             $stmt->execute([$hostId]);
             if ($stmt->fetchColumn()) {
@@ -102,7 +102,7 @@ class PlayerController extends Controller
     // Hub Action
     public function hub(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
+        $userId = (int) \App\Middleware\AuthGuard::id();
         Session::getCsrfToken();
 
         $userEmail = Session::get('email', '');
@@ -150,7 +150,7 @@ class PlayerController extends Controller
     // Dashboard Action
     public function dashboard(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
+        $userId = (int) \App\Middleware\AuthGuard::id();
         $hostId = $this->resolveHostId($userId);
 
         $upcomingTournaments = $this->tournamentModel->getUpcomingActiveTournaments();
@@ -225,7 +225,7 @@ class PlayerController extends Controller
                     INNER JOIN ca_events ce ON cg.GAME_ID = ce.ID
                     WHERE cg.USER_ID = ? 
                       AND cg.STATUS = 'Y' 
-                      AND (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C')
+                      AND UPPER(COALESCE(ce.STATUS, '')) NOT IN ('CANCELLED', 'C')
                       AND ce.HOST_ID = ?
                     ORDER BY ce.EVENT_DATE DESC, ce.EVENT_TIME DESC";
             $stmt = $this->db->prepare($sql);
@@ -256,7 +256,7 @@ class PlayerController extends Controller
                 SELECT 1 FROM ca_gamejoin cg 
                 JOIN ca_events ce ON cg.GAME_ID = ce.ID 
                 WHERE cg.USER_ID = ? AND cg.STATUS = 'Y' 
-                  AND (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C')
+                  AND UPPER(COALESCE(ce.STATUS, '')) NOT IN ('CANCELLED', 'C')
                   AND ce.HOST_ID = ?
                   AND MONTH(ce.EVENT_DATE) = ? AND YEAR(ce.EVENT_DATE) = ?
                 LIMIT 1
@@ -268,7 +268,7 @@ class PlayerController extends Controller
 
             $sqlLatest = "
                 SELECT MAX(txn_date) as max_date FROM (
-                    SELECT ce.EVENT_DATE as txn_date FROM ca_gamejoin cg JOIN ca_events ce ON cg.GAME_ID = ce.ID WHERE cg.USER_ID = ? AND cg.STATUS = 'Y' AND (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C') AND ce.HOST_ID = ?
+                    SELECT ce.EVENT_DATE as txn_date FROM ca_gamejoin cg JOIN ca_events ce ON cg.GAME_ID = ce.ID WHERE cg.USER_ID = ? AND cg.STATUS = 'Y' AND UPPER(COALESCE(ce.STATUS, '')) NOT IN ('CANCELLED', 'C') AND ce.HOST_ID = ?
                     UNION ALL
                     SELECT EXPENSE_DATE as txn_date FROM ca_expense WHERE USER_ID = ? AND STATUS = 'Y' AND HOST_ID = ?
                     UNION ALL
@@ -297,7 +297,7 @@ class PlayerController extends Controller
     // Profile Action
     public function profile(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
+        $userId = (int) \App\Middleware\AuthGuard::id();
         $user = $this->userModel->findById($userId);
 
         $viewName = file_exists(__DIR__ . '/../Views/player/player-profile.php') ? 'player/player-profile' : 'player/profile';
@@ -306,18 +306,12 @@ class PlayerController extends Controller
         ]);
     }
 
-    // Cancel Event API (POST /api/cancel_event.php)
+    // Cancel Event API (POST /api/cancel-event)
     public function cancelEvent(): void
     {
-        Session::start();
-        $sessionUserId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        if ($sessionUserId <= 0) {
-            $this->json(['status' => 'error', 'success' => false, 'message' => 'Authentication required.'], 401);
-            return;
-        }
-        $userId = $sessionUserId;
+        // AuthGuard has already initialized and validated the session for this route.
+        $userId = (int) \App\Middleware\AuthGuard::id();
         $gameId = (int) ($_POST['ID'] ?? ($_POST['game_id'] ?? 0));
-        $hostId = (int) ($_POST['HOST_ID'] ?? ($_POST['host_id'] ?? 0));
 
         if ($gameId <= 0) {
             $this->json(['status' => 'error', 'success' => false, 'message' => 'Invalid game ID.'], 400);
@@ -325,7 +319,7 @@ class PlayerController extends Controller
         }
 
         $gameJoinModel = new GameJoinModel($this->db);
-        $result = $gameJoinModel->cancelEvent($userId, $gameId, $hostId);
+        $result = $gameJoinModel->cancelEvent($userId, $gameId);
         if (($result['status'] ?? '') === 'success') {
             $result = array_merge($result, $gameJoinModel->getEventJoinStats($gameId, $userId));
         }
@@ -333,17 +327,29 @@ class PlayerController extends Controller
         $this->json($result, $statusCode);
     }
 
+    /**
+     * Build player ledger data once for both HTML and JSON endpoints.
+     * This keeps the response formats separate while centralizing business rules.
+     */
+    private function getPlayerMonthlyLedgerData(array $input, int $userId): array
+    {
+        [$year, $month] = $this->resolveLedgerPeriod($input);
+        $requestedHostId = isset($input['host_id']) ? (int) $input['host_id'] : null;
+        $hostId = $this->resolveHostId($userId, $requestedHostId);
+        $role = strtolower((string) (Session::userType() ?: ($_SESSION['usertype'] ?? 'player')));
+
+        $ledgerService = new \App\Services\Ledger\LedgerService();
+        $data = $ledgerService->getMonthlyLedger($hostId, $userId, $year, $month, $role, $userId);
+        $data['is_player_side'] = true;
+
+        return $data;
+    }
+
     // Fetch Monthly Ledger API (Renders HTML or returns JSON based on format)
     public function fetchMonthlyLedger(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        [$year, $month] = $this->resolveLedgerPeriod($_POST);
-        $hostId = $this->resolveHostId($userId, isset($_POST['host_id']) ? (int) $_POST['host_id'] : null);
-
-        $ledgerService = new \App\Services\Ledger\LedgerService();
-        $role = strtolower((string) (Session::userType() ?: ($_SESSION['usertype'] ?? 'player')));
-        $data = $ledgerService->getMonthlyLedger($hostId, $userId, $year, $month, $role, $userId);
-        $data['is_player_side'] = true;
+        $userId = (int) \App\Middleware\AuthGuard::id();
+        $data = $this->getPlayerMonthlyLedgerData($_POST, $userId);
 
         if (ob_get_length()) {
             ob_clean();
@@ -362,14 +368,8 @@ class PlayerController extends Controller
     // Pure JSON REST API Endpoint for Monthly Ledger
     public function fetchMonthlyLedgerData(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        [$year, $month] = $this->resolveLedgerPeriod($_POST);
-        $hostId = $this->resolveHostId($userId, isset($_POST['host_id']) ? (int) $_POST['host_id'] : null);
-
-        $ledgerService = new \App\Services\Ledger\LedgerService();
-        $role = strtolower((string) (Session::userType() ?: ($_SESSION['usertype'] ?? 'player')));
-        $data = $ledgerService->getMonthlyLedger($hostId, $userId, $year, $month, $role, $userId);
-        $data['is_player_side'] = true;
+        $userId = (int) \App\Middleware\AuthGuard::id();
+        $data = $this->getPlayerMonthlyLedgerData($_POST, $userId);
 
         if (ob_get_length()) {
             ob_clean();
@@ -383,55 +383,13 @@ class PlayerController extends Controller
     // Submit Player Payment API Endpoint
     public function savePayment(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        $role = Session::getCurrentUserType() ?? 'Player';
-
-        $actionService = new \App\Services\Ledger\LedgerActionService();
-        $ledgerService = new \App\Services\Ledger\LedgerService();
-
-        try {
-            $input = $_POST;
-            $res = $actionService->recordPayment($input, $userId, $role);
-            [$year, $month] = $this->resolveLedgerPeriod($_POST);
-            $targetHost = (int) ($res['host_id'] ?? 0);
-
-            $ledger = $ledgerService->getMonthlyLedger($targetHost, $userId, $year, $month, 'player', $userId);
-            $res['html'] = \App\Services\Ledger\LedgerPresenter::renderMonthlyHtml($ledger);
-            $this->json($res, 200);
-        } catch (\Throwable $e) {
-            $this->json(['success' => false, 'status' => 'error', 'message' => $e->getMessage()], 400);
-        }
+        (new \App\Controllers\LedgerController())->createPayment();
     }
 
     // Generic Payment Action Endpoint (Add Payment inline form & quick actions)
     public function paymentAction(): void
     {
-        $userId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        $role = Session::getCurrentUserType() ?? 'Player';
-
-        $action = trim((string) ($_POST['action'] ?? 'pay'));
-        $actionService = new \App\Services\Ledger\LedgerActionService();
-        $ledgerService = new \App\Services\Ledger\LedgerService();
-
-        try {
-            if ($action === 'reinitiate') {
-                $paymentId = (int) ($_POST['payment_id'] ?? 0);
-                $details = trim((string) ($_POST['details'] ?? ''));
-                $res = $actionService->reinitiatePayment($paymentId, $details, $userId, $role);
-            } else {
-                $input = $_POST;
-                $res = $actionService->recordPayment($input, $userId, $role);
-            }
-
-            [$year, $month] = $this->resolveLedgerPeriod($_POST);
-            $targetHost = (int) ($res['host_id'] ?? (isset($_POST['host_id']) ? (int) $_POST['host_id'] : 0));
-
-            $ledger = $ledgerService->getMonthlyLedger($targetHost, $userId, $year, $month, 'player', $userId);
-            $res['html'] = \App\Services\Ledger\LedgerPresenter::renderMonthlyHtml($ledger);
-            $this->json($res, 200);
-        } catch (\Throwable $e) {
-            $this->json(['success' => false, 'status' => 'error', 'message' => $e->getMessage()], 400);
-        }
+        (new \App\Controllers\LedgerController())->paymentAction();
     }
 
     // Private Hub Helpers
@@ -475,9 +433,9 @@ class PlayerController extends Controller
     {
         $clubs = [];
         try {
-            $baseClubSql = "SELECT c.id, c.club_name, c.club_info, c.cost_info, c.schedule, c.logo, c.game_type, c.country, c.province, c.city, c.created_at, c.host_id, u.NAME as host_name, u.PROFILE_IMAGE as host_img
+            $baseClubSql = "SELECT c.id, c.club_name, c.club_info, c.cost_info, c.schedule, c.logo, c.game_type, c.country, c.province, c.city, c.created_at, c.host_id, c.STORE, c.TOURNAMENT, u.NAME as host_name, u.PROFILE_IMAGE as host_img
                             FROM ca_clubs c
-                            JOIN ca_users u ON c.host_id = u.ID
+                            JOIN ca_users u ON c.host_id = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
                             WHERE c.status = 'Active'";
 
             $clubs_sql = $baseClubSql . " AND c.game_type = :game_type";
@@ -652,7 +610,7 @@ class PlayerController extends Controller
             $revStmt = $this->db->prepare(
                 "SELECT r.ID, r.USER_ID, r.MESSAGE, r.PLAYER_ROLE, r.RATING, r.DATE_CREATED, u.NAME, u.PROFILE_IMAGE
                  FROM ca_reviews r
-                 LEFT JOIN ca_users u ON r.USER_ID = u.ID
+                 LEFT JOIN ca_users u ON r.USER_ID = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
                  WHERE r.STATUS = 'Active'
                  ORDER BY r.DATE_CREATED DESC LIMIT 20"
             );
@@ -697,14 +655,10 @@ class PlayerController extends Controller
 
     /**
      * Handle Subscription Game Join/Cancel Default Action
-     * (POST /api/join_event_default.php, /api/cancel_event_default.php)
+     * (POST /api/join-event-default, /api/cancel-event-default)
      */
     public function handleDefaultEventAction(?string $action = null): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
         $uri = $_SERVER['REQUEST_URI'] ?? '';
         if (!$action) {
             if (str_contains($uri, 'cancel')) {
@@ -714,11 +668,13 @@ class PlayerController extends Controller
             }
         }
 
-        $userId = (int) ($_POST['USER_ID'] ?? ($_POST['user_id'] ?? ($_SESSION['user_id'] ?? 0)));
+        // The authenticated session is authoritative; never trust a caller-supplied user ID.
+        $userId = (int) \App\Middleware\AuthGuard::id();
         $gameId = (int) ($_POST['ID'] ?? ($_POST['game_id'] ?? 0));
         $hostId = (int) ($_POST['HOST_ID'] ?? ($_POST['host_id'] ?? ($_SESSION['mapped_host_id'] ?? 0)));
         $cost = (float) ($_POST['EVENT_COST'] ?? ($_POST['cost'] ?? 0));
-        $currency = trim((string) ($_POST['EVENT_CURRENCY'] ?? ($_POST['currency'] ?? 'CAD')));
+        $currency = trim((string) ($_POST['EVENT_CURRENCY'] ?? ($_POST['currency'] ?? '$')));
+        if ($currency === 'CAD' || $currency === '') $currency = '$';
 
         if ($userId <= 0 || $gameId <= 0) {
             http_response_code(400);
@@ -830,14 +786,7 @@ class PlayerController extends Controller
      */
     public function saveReview(): void
     {
-        Session::start();
-        \App\Middleware\AuthGuard::check();
-
-        $userId = \App\Middleware\AuthGuard::id() ?: (Session::userId() ?: ((int) ($_SESSION['user_id'] ?? ($_POST['user_id'] ?? 0))));
-        if ($userId <= 0) {
-            $this->json(['status' => 'error', 'message' => 'Please login to submit a review.'], 401);
-            return;
-        }
+        $userId = (int) \App\Middleware\AuthGuard::id();
 
         $rating = isset($_POST['rating']) ? (int) $_POST['rating'] : 5;
         $message = trim((string) ($_POST['message'] ?? ''));
@@ -853,17 +802,11 @@ class PlayerController extends Controller
     }
 
     
-    //Handle Public/Direct Event Join (POST /api/join_event.php)
+    // Handle Public/Direct Event Join (POST /api/join-event)
     
     public function joinEvent(): void
     {
-        Session::start();
-        $sessionUserId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        if ($sessionUserId <= 0) {
-            $this->json(['status' => 'error', 'success' => false, 'message' => 'Authentication required.'], 401);
-            return;
-        }
-        $userId = $sessionUserId;
+        $userId = (int) \App\Middleware\AuthGuard::id();
         $gameId = (int) ($_POST['ID'] ?? ($_POST['game_id'] ?? 0));
         $hostId = (int) ($_POST['HOST_ID'] ?? ($_POST['host_id'] ?? 0));
         $cost   = $_POST['EVENT_COST'] ?? ($_POST['cost'] ?? 0);
@@ -884,17 +827,11 @@ class PlayerController extends Controller
         $this->json($result, $statusCode);
     }
 
-    //                                                                                                                            Handle Accepting Event Invitation (POST /api/update_inviteJoin.php)
+    // Handle Accepting Event Invitation (POST /api/update-invite-join)
     
     public function acceptInvite(): void
     {
-        Session::start();
-        $sessionUserId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        if ($sessionUserId <= 0) {
-            $this->json(['status' => 'error', 'success' => false, 'message' => 'Authentication required.'], 401);
-            return;
-        }
-        $userId = $sessionUserId;
+        $userId = (int) \App\Middleware\AuthGuard::id();
         $gameId = (int) ($_POST['ID'] ?? ($_POST['game_id'] ?? 0));
         $hostId = (int) ($_POST['HOST_ID'] ?? ($_POST['host_id'] ?? 0));
 
@@ -913,16 +850,11 @@ class PlayerController extends Controller
     }
 
     /**
-     * Submit tournament payment confirmation (POST /api/player_payment.php, /api/player-payment)
+     * Submit tournament payment confirmation (POST /api/player-payment)
      */
     public function submitTournamentPayment(): void
     {
-        Session::start();
-        $caId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? 0));
-        if ($caId <= 0) {
-            $this->json(['success' => false, 'message' => 'Session expired. Please login.'], 401);
-            return;
-        }
+        $caId = (int) \App\Middleware\AuthGuard::id();
 
         $csrf = (string) ($this->request->get('csrf_token') ?? ($_POST['csrf_token'] ?? ''));
         if (!empty($_SESSION['csrf_token']) && $csrf !== $_SESSION['csrf_token']) {
@@ -1012,12 +944,11 @@ class PlayerController extends Controller
     }
 
     /**
-     * Filter completed games for player (POST /api/player_filter_complete.php, /api/player-filter-complete)
+     * Filter completed games for player (POST /api/player-filter-complete)
      */
     public function filterCompletedGames(): void
     {
-        Session::start();
-        $currentUserId = (int) (Session::userId() ?: ($_SESSION['user_id'] ?? ($_POST['USER_ID'] ?? 0)));
+        $currentUserId = (int) \App\Middleware\AuthGuard::id();
 
         $type = (string) ($this->request->get('type') ?? ($_POST['type'] ?? 'filter'));
         $conditions = ["e.STATUS = 'Completed'", "EXISTS (SELECT 1 FROM ca_gamejoin pgj WHERE pgj.GAME_ID = e.ID AND pgj.USER_ID = :completed_player_id AND pgj.STATUS = 'Y')"];
@@ -1071,9 +1002,42 @@ class PlayerController extends Controller
             return;
         }
 
-        $joinStmt = $this->db->prepare("SELECT CONFIRMED FROM ca_gamejoin WHERE USER_ID = ? AND GAME_ID = ? LIMIT 1");
-        $totalJoinStmt = $this->db->prepare("SELECT COUNT(*) FROM ca_gamejoin WHERE GAME_ID = ?");
-        $totalConfStmt = $this->db->prepare("SELECT COUNT(*) FROM ca_gamejoin WHERE GAME_ID = ? AND CONFIRMED = 'Y'");
+        // Load all roster data in three queries instead of three queries per event.
+        $eventIds = array_values(array_filter(array_map(
+            static fn(array $event): int => (int) ($event['ID'] ?? 0),
+            $events
+        )));
+        $placeholders = implode(',', array_fill(0, count($eventIds), '?'));
+        $joinByEvent = [];
+        $countsByEvent = [];
+        $confirmedByEvent = [];
+
+        if ($eventIds) {
+            $joinParams = array_merge([$currentUserId], $eventIds);
+            $joinStmt = $this->db->prepare(
+                "SELECT GAME_ID, CONFIRMED FROM ca_gamejoin
+                 WHERE USER_ID = ? AND GAME_ID IN ($placeholders)"
+            );
+            $joinStmt->execute($joinParams);
+            foreach ($joinStmt->fetchAll(PDO::FETCH_ASSOC) as $joinRow) {
+                $joinByEvent[(int) $joinRow['GAME_ID']]
+                    = (string) ($joinRow['CONFIRMED'] ?? 'N');
+            }
+
+            $countStmt = $this->db->prepare(
+                "SELECT GAME_ID, COUNT(*) AS total_join,
+                        SUM(CASE WHEN CONFIRMED = 'Y' THEN 1 ELSE 0 END) AS total_confirmed
+                 FROM ca_gamejoin
+                 WHERE GAME_ID IN ($placeholders)
+                 GROUP BY GAME_ID"
+            );
+            $countStmt->execute($eventIds);
+            foreach ($countStmt->fetchAll(PDO::FETCH_ASSOC) as $countRow) {
+                $eventId = (int) $countRow['GAME_ID'];
+                $countsByEvent[$eventId] = (int) $countRow['total_join'];
+                $confirmedByEvent[$eventId] = (int) $countRow['total_confirmed'];
+            }
+        }
 
         $html = '';
         foreach ($events as $event) {
@@ -1102,19 +1066,12 @@ class PlayerController extends Controller
             }
 
             $bgClass = '';
-            if ($currentUserId > 0) {
-                $joinStmt->execute([$currentUserId, $eventId]);
-                $joinRow = $joinStmt->fetch(PDO::FETCH_ASSOC);
-                if ($joinRow) {
-                    $bgClass = ($joinRow['CONFIRMED'] === 'Y') ? '#1987543b' : '#ffc10738';
-                }
+            if ($currentUserId > 0 && isset($joinByEvent[$eventId])) {
+                $bgClass = ($joinByEvent[$eventId] === 'Y') ? '#1987543b' : '#ffc10738';
             }
 
-            $totalJoinStmt->execute([$eventId]);
-            $countTotalJoin = (int) $totalJoinStmt->fetchColumn();
-
-            $totalConfStmt->execute([$eventId]);
-            $countTotalConfirmed = (int) $totalConfStmt->fetchColumn();
+            $countTotalJoin = $countsByEvent[$eventId] ?? 0;
+            $countTotalConfirmed = $confirmedByEvent[$eventId] ?? 0;
 
             $typeBadgeClass = ($eventType === 'Public') ? 'bg-info' : 'bg-success';
             $courtLabel = ($eventCourt === 0) ? 'NA' : (string) $eventCourt;
@@ -1148,22 +1105,14 @@ class PlayerController extends Controller
                         <div class='d-flex align-items-center justify-content-between gap-1 mb-1'>
                             <span>Total Joined:</span>
                             <span class='slots-count badge bg-secondary m-0'
-                                  tabindex='0'
-                                  data-bs-toggle='popover'
-                                  data-bs-trigger='click'
-                                  data-bs-placement='top'
-                                  data-bs-content='Total Joined: {$countTotalJoin}'>
+                                  aria-label='Total Joined: {$countTotalJoin}'>
                                 {$countTotalJoin}
                             </span>
                         </div>
                         <div class='d-flex align-items-center justify-content-between gap-1 mb-1'>
                             <span>Confirmed:</span>
                             <span class='slots-count badge bg-secondary m-0'
-                                  tabindex='0'
-                                  data-bs-toggle='popover'
-                                  data-bs-trigger='click'
-                                  data-bs-placement='top'
-                                  data-bs-content='Total Confirmed: {$countTotalConfirmed}'>
+                                  aria-label='Total Confirmed: {$countTotalConfirmed}'>
                                 {$countTotalConfirmed}
                             </span>
                         </div>

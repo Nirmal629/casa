@@ -44,9 +44,9 @@ if (!isset($assetPrefix)) {
                         <!-- <li><a href="#eventCard_post" class="link_"></a>Event</li> -->
                         <!-- <li><a href="#casaStadium_sec" class="link_">Stadium</a></li> -->
                         <!-- <li><a href="#contactUsId" class="link_">Contact Us</a></li> -->
-                        <li><a href="/termsCondition.php" class="link_">Terms & Condition</a></li>
-                        <li><a href="/privacy-policy.php" class="link_">Privacy Policy</a></li>
-                        <li><a href="/CancellationPolicy.php" class="link_">Cancellation Policy</a></li>
+                        <li><a href="/terms-condition" class="link_">Terms & Condition</a></li>
+                        <li><a href="/privacy-policy" class="link_">Privacy Policy</a></li>
+                        <li><a href="/cancellation-policy" class="link_">Cancellation Policy</a></li>
                     </ul>
                 </div>
             </div>

@@ -2,32 +2,26 @@
 
 declare(strict_types=1);
 
+use App\Controllers\PublicPageController;
+
 /** @var App\Core\Router $router */
 
+$renderPublicPage = static function (string $view): void {
+    require_once __DIR__ . '/../Views/pages/' . $view . '.php';
+};
+
 // Public pages routes
-$router->get('/about-us.php', function() { require_once __DIR__ . '/../Views/pages/company/about-us.php'; });
-$router->get('/about-us', function() { require_once __DIR__ . '/../Views/pages/company/about-us.php'; });
-$router->get('/contact-us.php', function() { require_once __DIR__ . '/../Views/pages/contact/contact-us.php'; });
-$router->get('/contact-us', function() { require_once __DIR__ . '/../Views/pages/contact/contact-us.php'; });
-$router->get('/contact-handler.php', function() { require_once __DIR__ . '/../Views/pages/contact/contact-handler.php'; });
-$router->post('/contact-handler.php', function() { require_once __DIR__ . '/../Views/pages/contact/contact-handler.php'; });
-$router->get('/gallery-page.php', function() { require_once __DIR__ . '/../Views/pages/gallery/gallery-page.php'; });
-$router->get('/gallery-page', function() { require_once __DIR__ . '/../Views/pages/gallery/gallery-page.php'; });
-$router->get('/gallery.php', function() { require_once __DIR__ . '/../Views/pages/gallery/gallery.php'; });
-$router->get('/casa-clubs.php', function() { require_once __DIR__ . '/../Views/pages/community/casa-clubs.php'; });
-$router->get('/casa-clubs', function() { require_once __DIR__ . '/../Views/pages/community/casa-clubs.php'; });
-$router->get('/casa-trainers.php', function() { require_once __DIR__ . '/../Views/pages/community/casa-trainers.php'; });
-$router->get('/casa-trainers', function() { require_once __DIR__ . '/../Views/pages/community/casa-trainers.php'; });
-$router->get('/organiser.php', function() { require_once __DIR__ . '/../Views/pages/community/organiser.php'; });
-$router->get('/organiser', function() { require_once __DIR__ . '/../Views/pages/community/organiser.php'; });
-$router->get('/players.php', function() { require_once __DIR__ . '/../Views/pages/community/players.php'; });
-$router->get('/players', function() { require_once __DIR__ . '/../Views/pages/community/players.php'; });
-$router->get('/discover-games.php', function() { require_once __DIR__ . '/../Views/pages/community/discover-games.php'; });
+$router->get('/about-us', static function () use ($renderPublicPage): void { $renderPublicPage('company/about-us'); });
+$router->get('/contact-us', static function () use ($renderPublicPage): void { $renderPublicPage('contact/contact-us'); });
+$router->post('/contact-handler.php', static function () use ($renderPublicPage): void { $renderPublicPage('contact/contact-handler'); });
+$router->get('/gallery', [PublicPageController::class, 'gallery']);
+$router->get('/casa-clubs', static function () use ($renderPublicPage): void { $renderPublicPage('community/casa-clubs'); });
+$router->get('/casa-trainers', static function () use ($renderPublicPage): void { $renderPublicPage('community/casa-trainers'); });
+$router->get('/organiser', static function () use ($renderPublicPage): void { $renderPublicPage('community/organiser'); });
+$router->get('/players', static function () use ($renderPublicPage): void { $renderPublicPage('community/players'); });
+$router->get('/discover-games', [PublicPageController::class, 'discoverGames']);
 
 // Legal pages routes
-$router->get('/privacy-policy.php', function() { require_once __DIR__ . '/../Views/pages/legal/privacy-policy.php'; });
-$router->get('/privacy-policy', function() { require_once __DIR__ . '/../Views/pages/legal/privacy-policy.php'; });
-$router->get('/termsCondition.php', function() { require_once __DIR__ . '/../Views/pages/legal/termsCondition.php'; });
-$router->get('/terms-condition', function() { require_once __DIR__ . '/../Views/pages/legal/termsCondition.php'; });
-$router->get('/CancellationPolicy.php', function() { require_once __DIR__ . '/../Views/pages/legal/CancellationPolicy.php'; });
-$router->get('/cancellation-policy', function() { require_once __DIR__ . '/../Views/pages/legal/CancellationPolicy.php'; });
+$router->get('/privacy-policy', static function () use ($renderPublicPage): void { $renderPublicPage('legal/privacy-policy'); });
+$router->get('/terms-condition', static function () use ($renderPublicPage): void { $renderPublicPage('legal/termsCondition'); });
+$router->get('/cancellation-policy', static function () use ($renderPublicPage): void { $renderPublicPage('legal/CancellationPolicy'); });

@@ -180,6 +180,42 @@
     border-bottom: 2px solid #e2e8f0 !important;
 }
 
+.player-stats-shell .player-sort-button {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    gap: 5px;
+    letter-spacing: inherit;
+    padding: 0;
+    text-transform: inherit;
+}
+
+.player-stats-shell .player-sort-button:hover,
+.player-stats-shell .player-sort-button:focus-visible,
+.player-stats-shell .player-sort-button.is-active {
+    color: #1557d6;
+}
+
+.player-stats-shell .player-sort-button:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid #80aaff;
+    outline-offset: 3px;
+}
+
+.player-stats-shell .sort-indicator {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    line-height: 1;
+}
+
+.player-stats-shell .player-sort-button.is-active .sort-indicator {
+    color: #1557d6;
+}
+
 .player-stats-shell #mainPlayerTable tbody td {
     padding: 10px 14px !important;
     vertical-align: middle;

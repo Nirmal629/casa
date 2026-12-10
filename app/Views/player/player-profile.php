@@ -332,7 +332,7 @@ $user = mysqli_fetch_assoc($select_user);
             processData: false,
             success: function (response) {
                 alert(response);
-                window.location.href = '/player/player-profile.php';
+                window.location.href = '/player/profile';
             },
             error: function () {
                 alert('Error uploading image.');

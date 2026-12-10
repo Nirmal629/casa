@@ -88,10 +88,13 @@ class PlayerRatingModel extends Model
      
     private function buildInnerWhere(array $filters, array &$params): string
     {
-        $where = "WHERE BINARY u.USERTYPE = 'Player' AND gj.CONFIRMED = 'Y'";
+        $where = "WHERE BINARY u.USERTYPE = 'Player' AND (gj.CONFIRMED = 'Y' OR EXISTS (SELECT 1 FROM ca_player_club_status pcs0 WHERE pcs0.player_id = u.ID AND pcs0.status IN ('accepted','Y')))";
 
         if (!empty($filters['host_id']) && (int) $filters['host_id'] > 0) {
-            $where .= " AND gj.HOST_ID = ?";
+            // A player is visible to this host either through a confirmed game
+            // or through an accepted CA_PLAYER_CLUB_STATUS membership.
+            $where .= " AND (gj.HOST_ID = ? OR EXISTS (SELECT 1 FROM ca_player_club_status pcs1 WHERE pcs1.player_id = u.ID AND pcs1.host_id = ? AND pcs1.status IN ('accepted','Y')))";
+            $params[] = (int) $filters['host_id'];
             $params[] = (int) $filters['host_id'];
         }
 
@@ -212,9 +215,9 @@ class PlayerRatingModel extends Model
                         DATEDIFF(CURRENT_DATE(), MAX(e.EVENT_DATE)) AS days_ago,
                         DATEDIFF(CURRENT_DATE(), MAX(e.EVENT_DATE)) AS days_since_last_game
 
-                    FROM ca_gamejoin gj
-                    INNER JOIN ca_users u ON u.ID = gj.USER_ID
-                    INNER JOIN ca_events e ON e.ID = gj.GAME_ID
+                    FROM ca_users u
+                    LEFT JOIN ca_gamejoin gj ON gj.USER_ID = u.ID AND gj.CONFIRMED = 'Y'
+                    LEFT JOIN ca_events e ON e.ID = gj.GAME_ID
                     {$innerWhere}
                     GROUP BY
                         u.ID,

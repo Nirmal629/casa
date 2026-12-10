@@ -218,6 +218,26 @@ class HostController extends Controller
         return $rows;
     }
 
+    /** Retrieve cost metrics for an event owned by the authenticated host. */
+    public function getPlayerCost(): void
+    {
+        try {
+            $eventId = (int) ($_POST['event_id'] ?? $_GET['event_id'] ?? 0);
+            $hostId = (int) $this->getAuthUser()['id'];
+            $metrics = $this->eventModel->getPlayerCostMetrics($eventId, $hostId);
+
+            if ($metrics === null) {
+                $this->json(['success' => false, 'message' => 'Event not found or access denied.'], 404);
+                return;
+            }
+
+            $this->json(['success' => true, ...$metrics]);
+        } catch (Throwable $e) {
+            \error_log('[HostController::getPlayerCost Error] ' . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Unable to load player cost metrics.'], 500);
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // FINANCIAL LEDGER & PAYMENTS
     // ─────────────────────────────────────────────────────────────────────────
@@ -407,11 +427,11 @@ class HostController extends Controller
         }
 
         // Verify player existence and active status
-        $stmtPlayer = $this->db->prepare("SELECT ID, USERTYPE, DEL_STATUS FROM ca_users WHERE ID = ? LIMIT 1");
+        $stmtPlayer = $this->db->prepare("SELECT ID, USERTYPE, LOG_STATUS, DEL_STATUS FROM ca_users WHERE ID = ? LIMIT 1");
         $stmtPlayer->execute([$userId]);
         $targetUser = $stmtPlayer->fetch(PDO::FETCH_ASSOC);
 
-        if (!$targetUser || ($targetUser['DEL_STATUS'] ?? '') === 'Y') {
+        if (!$targetUser || ($targetUser['LOG_STATUS'] ?? '') !== 'Y' || ($targetUser['DEL_STATUS'] ?? '') === 'Y') {
             $this->respondPremiumError('Player not found or account is deleted.', 404, $isJson, 'Player not found');
             return;
         }
@@ -604,10 +624,10 @@ class HostController extends Controller
         }
 
         // Verify player existence and active status
-        $stmtPlayer = $this->db->prepare("SELECT ID, DEL_STATUS FROM ca_users WHERE ID = ? LIMIT 1");
+        $stmtPlayer = $this->db->prepare("SELECT ID, LOG_STATUS, DEL_STATUS FROM ca_users WHERE ID = ? LIMIT 1");
         $stmtPlayer->execute([$ratedPlayerId]);
         $playerRow = $stmtPlayer->fetch(PDO::FETCH_ASSOC);
-        if (!$playerRow || ($playerRow['DEL_STATUS'] ?? '') === 'Y') {
+        if (!$playerRow || ($playerRow['LOG_STATUS'] ?? '') !== 'Y' || ($playerRow['DEL_STATUS'] ?? '') === 'Y') {
             $this->json(['success' => false, 'message' => 'Player not found or account is deleted.'], 404);
             return;
         }
@@ -719,6 +739,7 @@ class HostController extends Controller
                     'hostId'        => $eventDetails['hostId'],
                     'eventCost'     => $eventDetails['cost'],
                     'eventCurrency' => $eventDetails['currency'],
+                    'hidePlayerAmount' => ($authUserType === 'player'),
                     'event'         => array_merge($ev, [
                         'EVENT_COST'     => $eventDetails['cost'],
                         'EVENT_CURRENCY' => $eventDetails['currency'],
@@ -743,6 +764,65 @@ class HostController extends Controller
             \error_log('[HostController::searchGamePlayers Error] ' . $e->getMessage());
             $this->json(['status' => 'error', 'message' => 'Failed to search players.'], 500);
         }
+    }
+
+    /**
+     * Render the completed-game player/payment roster using the app view layer.
+     */
+    public function viewGamePlayers(): void
+    {
+        $body = !empty($_POST) ? $_POST : $_GET;
+        $gameId = filter_var($body['game_id'] ?? $body['ID'] ?? null, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        if (!$gameId) {
+            $this->json(['status' => 'error', 'message' => 'Valid game_id is required.'], 400);
+            return;
+        }
+
+        $auth = $this->getAuthUser();
+        if ($auth['id'] <= 0) {
+            $this->json(['status' => 'error', 'message' => 'Unauthorized.'], 401);
+            return;
+        }
+
+        $event = $this->eventModel->getEventById((int) $gameId);
+        if (!$event) {
+            $this->json(['status' => 'error', 'message' => 'Event not found.'], 404);
+            return;
+        }
+
+        $isEventOwner = (int) ($event['HOST_ID'] ?? 0) === $auth['id'];
+        if (!$isEventOwner) {
+            $joinedStmt = $this->db->prepare(
+                "SELECT 1 FROM ca_gamejoin WHERE USER_ID = :user_id AND GAME_ID = :game_id
+                 AND STATUS = 'Y' LIMIT 1"
+            );
+            $joinedStmt->execute(['user_id' => $auth['id'], 'game_id' => $gameId]);
+            if (!$joinedStmt->fetchColumn()) {
+                $this->json(['status' => 'error', 'message' => 'Forbidden.'], 403);
+                return;
+            }
+        }
+
+        $stmt = $this->db->prepare(
+            "SELECT gj.USER_ID, gj.GAME_ID, gj.PRICE, gj.TYPE, gj.CREATED_AT,
+                    u.NAME, u.WHATSAPP_NUMBER,
+                    COALESCE(SUM(CASE WHEN p.STATUS != 'R' THEN p.AMOUNT ELSE 0 END), 0) AS PAID_AMOUNT
+             FROM ca_gamejoin gj
+             INNER JOIN ca_users u ON u.ID = gj.USER_ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
+             LEFT JOIN ca_payment p ON p.USER_ID = gj.USER_ID AND p.GAME_ID = gj.GAME_ID
+             WHERE gj.GAME_ID = :game_id
+             GROUP BY gj.USER_ID, gj.GAME_ID, gj.PRICE, gj.TYPE, gj.CREATED_AT,
+                      u.NAME, u.WHATSAPP_NUMBER
+             ORDER BY gj.CREATED_AT ASC, u.NAME ASC"
+        );
+        $stmt->execute(['game_id' => $gameId]);
+
+        $this->render('host/game-player-payment-table', [
+            'players' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'gameId' => (int) $gameId,
+        ]);
     }
 
     // API: Add or Remove Player from Game (Invite/Join).
@@ -1114,11 +1194,11 @@ class HostController extends Controller
     {
         try {
             $stmt = $this->db->prepare("
-                SELECT 1 FROM ca_users u WHERE u.ID = :player_id AND u.DEL_STATUS = 'N'
+                SELECT 1 FROM ca_users u WHERE u.ID = :player_id AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
                 AND (
                     EXISTS (SELECT 1 FROM ca_gamejoin cg WHERE cg.USER_ID = u.ID AND cg.HOST_ID = :host_id1 AND (cg.STATUS = 'Y' OR cg.CONFIRMED = 'Y'))
                     OR EXISTS (SELECT 1 FROM ca_expense ce WHERE ce.USER_ID = u.ID AND ce.HOST_ID = :host_id2 AND ce.STATUS = 'Y')
-                    OR EXISTS (SELECT 1 FROM ca_events ev JOIN ca_gamejoin cgj ON ev.ID = cgj.GAME_ID WHERE cgj.USER_ID = u.ID AND ev.HOST_ID = :host_id3 AND (ev.STATUS != 'Cancelled' AND ev.STATUS != 'C'))
+                    OR EXISTS (SELECT 1 FROM ca_events ev JOIN ca_gamejoin cgj ON ev.ID = cgj.GAME_ID WHERE cgj.USER_ID = u.ID AND ev.HOST_ID = :host_id3 AND UPPER(COALESCE(ev.STATUS, '')) NOT IN ('CANCELLED', 'C'))
                     OR EXISTS (SELECT 1 FROM ca_player_club_status pcs WHERE pcs.player_id = u.ID AND pcs.host_id = :host_id4 AND (pcs.status = 'accepted' OR pcs.status = 'Y'))
                     OR EXISTS (SELECT 1 FROM ca_player_ratings cpr WHERE cpr.RATED_PLAYER_ID = u.ID AND cpr.RATER_ID = :host_id5)
                 ) LIMIT 1
@@ -1144,7 +1224,7 @@ class HostController extends Controller
             $stmt = $this->db->prepare("
                 SELECT 1 FROM ca_events e 
                 JOIN ca_gamejoin gj ON e.ID = gj.GAME_ID
-                WHERE e.ID = :event_id AND e.HOST_ID = :host_id AND gj.USER_ID = :player_id AND (e.STATUS != 'Cancelled' AND e.STATUS != 'C')
+                WHERE e.ID = :event_id AND e.HOST_ID = :host_id AND gj.USER_ID = :player_id AND UPPER(COALESCE(e.STATUS, '')) NOT IN ('CANCELLED', 'C')
                 LIMIT 1
             ");
             $stmt->execute([
@@ -1239,8 +1319,12 @@ class HostController extends Controller
         if ($canViewSpecialTabs) {
             try {
                 $eventsByDay = $this->loadDefaultEventsByDay($hostId, $eventsByDay);
-                $venues = $this->db->query('SELECT NAME FROM ca_venue ORDER BY NAME ASC')->fetchAll(PDO::FETCH_ASSOC);
-                $categories = $this->db->query('SELECT NAME FROM ca_event_category ORDER BY NAME ASC')->fetchAll(PDO::FETCH_ASSOC);
+                $venueStmt = $this->db->prepare('SELECT NAME FROM ca_venue WHERE (HOST_ID IS NULL OR HOST_ID = :host_id) AND STATUS = 1 ORDER BY NAME ASC');
+                $venueStmt->execute([':host_id' => $hostId]);
+                $venues = $venueStmt->fetchAll(PDO::FETCH_ASSOC);
+                $categoryStmt = $this->db->prepare('SELECT NAME FROM ca_event_category WHERE (HOST_ID IS NULL OR HOST_ID = :host_id) AND STATUS = 1 ORDER BY NAME ASC');
+                $categoryStmt->execute([':host_id' => $hostId]);
+                $categories = $categoryStmt->fetchAll(PDO::FETCH_ASSOC);
             } catch (Throwable $e) {
                 \error_log('[HostController::loadDashboardSpecialData Error] ' . $e->getMessage());
             }
@@ -1475,6 +1559,7 @@ class HostController extends Controller
             SELECT DISTINCT u.ID, u.NAME, u.EMAIL, u.WHATSAPP_NUMBER, u.PROFILE_IMAGE, u.PREMIUM
             FROM ca_users u
             WHERE u.USERTYPE = 'Player'
+              AND u.LOG_STATUS = 'Y'
               AND u.DEL_STATUS = 'N'
               AND (
                 EXISTS (SELECT 1 FROM ca_gamejoin cg WHERE cg.USER_ID = u.ID AND cg.HOST_ID = :host_id1 AND cg.STATUS = 'Y')
@@ -1674,7 +1759,7 @@ class HostController extends Controller
             FROM ca_users AS cu
             LEFT JOIN ca_gamejoin AS cg ON cg.USER_ID = cu.ID AND cg.GAME_ID = :game_id
             LEFT JOIN ca_events AS e ON e.ID = :event_game_id
-            WHERE {$where}
+            WHERE cu.LOG_STATUS = 'Y' AND cu.DEL_STATUS = 'N' AND {$where}
             ORDER BY IS_JOINED DESC, cu.NAME ASC
         ");
         $stmt->execute($params);

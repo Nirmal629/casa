@@ -77,6 +77,7 @@ function hs_eligibility(PDO $pdo, int $host, int $y, int $m): array
         SELECT cg.USER_ID AS pid, COUNT(*) AS games, ROUND(COALESCE(SUM(cg.PRICE),0),2) AS amount
         FROM ca_gamejoin cg
         JOIN ca_events e ON e.ID = cg.GAME_ID
+        JOIN ca_users u ON u.ID = cg.USER_ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
         WHERE cg.HOST_ID = :h AND cg.STATUS = 'Y' AND e.STATUS = 'Completed'
           AND MONTH(e.EVENT_DATE) = :m AND YEAR(e.EVENT_DATE) = :y
           AND NOT (e.EVENT_CATEGORY = 'PreviousDue' OR e.EVENT_CATEGORY LIKE 'Carry Forward from %')
@@ -111,7 +112,7 @@ if ($action === 'list') {
     $names = [];
     if ($ids) {
         $in = implode(',', array_map('intval', $ids));
-        foreach ($pdo->query("SELECT ID, NAME, EMAIL, PROFILE_IMAGE, WHATSAPP_NUMBER FROM ca_users WHERE ID IN ($in)") as $u) {
+        foreach ($pdo->query("SELECT ID, NAME, EMAIL, PROFILE_IMAGE, WHATSAPP_NUMBER FROM ca_users WHERE ID IN ($in) AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N'") as $u) {
             $names[(int) $u['ID']] = $u;
         }
     }

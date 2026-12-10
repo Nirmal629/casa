@@ -26,12 +26,12 @@ $pathPrefix       = function_exists('appBasePath') ? appBasePath() : '/';
 
 $routes = [
     'home'           => "{$pathPrefix}index.php",
-    'playerHub'      => "{$pathPrefix}player/player-hub.php",
+    'playerHub'      => "{$pathPrefix}player/hub",
     'hostDashboard'  => "{$pathPrefix}host/host-dashboard.php",
     'hostAccount'    => "{$pathPrefix}host/host-account.php",
     'hostAuditLog'   => "{$pathPrefix}host/host-audit-log.php",
     'productListing' => "{$pathPrefix}product-listing.php",
-    'playerProfile'  => "{$pathPrefix}player/player-profile.php",
+    'playerProfile'  => "{$pathPrefix}player/profile",
     'myOrder'        => "{$pathPrefix}my-order.php",
     'logout'         => "{$pathPrefix}logout.php"
 ];
@@ -121,7 +121,7 @@ if ($isClubGamesPage) {
     <link rel="stylesheet" href="<?= e($pathPrefix) ?>assets/css/casa-dropdown.css">
     <script src="<?= e($pathPrefix) ?>assets/js/casa-dropdown.js" defer></script>
     <script src="<?= e($pathPrefix) ?>assets/js/casa-pagination.js" defer></script>
-    <script src="<?= e($pathPrefix) ?>app/script/inner-header.js" defer></script>
+    <script src="<?= e($pathPrefix) ?>app/script/layout/inner-header.js" defer></script>
 </head>
 
 <body>

@@ -224,7 +224,7 @@ erDiagram
 ```
 
 ### Complete Database Tables List (33 Tables):
-`ca_admin`, `ca_ads`, `ca_advertisements`, `ca_bride`, `ca_clubs`, `ca_contact_messages`, `ca_department`, `ca_description`, `ca_event_category`, `ca_events`, `ca_events_default`, `ca_expense`, `ca_gallery`, `ca_gamejoin`, `ca_gamejoin_default`, `ca_herobanners`, `ca_host_player_carry_forward_history`, `ca_host_subscription`, `ca_id`, `ca_landing_page_media`, `ca_orders`, `ca_orders_item`, `ca_payment`, `ca_player_club_status`, `ca_player_logs`, `ca_player_ratings`, `ca_product_type`, `ca_products`, `ca_reviews`, `ca_system_settings`, `ca_users`, `ca_venue`.
+`ca_admin`, `ca_ads`, `ca_advertisements`, `ca_birdie`, `ca_clubs`, `ca_contact_messages`, `ca_department`, `ca_description`, `ca_event_category`, `ca_events`, `ca_events_default`, `ca_expense`, `ca_gallery`, `ca_gamejoin`, `ca_gamejoin_default`, `ca_herobanners`, `ca_host_player_carry_forward_history`, `ca_host_subscription`, `ca_id`, `ca_landing_page_media`, `ca_orders`, `ca_orders_item`, `ca_payment`, `ca_player_club_status`, `ca_player_logs`, `ca_player_ratings`, `ca_product_type`, `ca_products`, `ca_reviews`, `ca_system_settings`, `ca_users`, `ca_venue`.
 
 ---
 

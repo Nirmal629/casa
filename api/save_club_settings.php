@@ -47,6 +47,12 @@ $club_info  = mysqli_real_escape_string($conn, cleanHtmlSnippet($_POST['club_inf
 $schedule   = mysqli_real_escape_string($conn, cleanHtmlSnippet($_POST['schedule'] ?? ''));
 $cost_info  = mysqli_real_escape_string($conn, cleanHtmlSnippet($_POST['cost_info'] ?? ''));
 $status     = mysqli_real_escape_string($conn, trim($_POST['status'] ?? 'Active'));
+$birdie_name  = mysqli_real_escape_string($conn, trim($_POST['birdie_name'] ?? ''));
+$birdie_cost  = max(0, (float) ($_POST['birdie_cost'] ?? 0));
+$birdie_price = max(0, (float) ($_POST['birdie_price'] ?? 0));
+$hasBirdieInput = array_key_exists('birdie_name', $_POST)
+    || array_key_exists('birdie_cost', $_POST)
+    || array_key_exists('birdie_price', $_POST);
 
 // ── Validate Required Fields ──
 if (empty($club_name)) {
@@ -70,9 +76,19 @@ $join_type = mysqli_real_escape_string($conn, trim($_POST['join_type'] ?? 'A'));
 if (!in_array($join_type, ['A', 'R', 'H'])) {
     $join_type = 'A';
 }
+$storeInput = $_POST['store'] ?? '0';
+if (is_array($storeInput)) {
+    $storeInput = end($storeInput);
+}
+$store_enabled = ($join_type === 'H' && in_array(strtolower(trim((string)$storeInput)), ['1', 'true', 'on'], true)) ? 1 : 0;
+$tournamentInput = $_POST['tournament'] ?? '0';
+if (is_array($tournamentInput)) {
+    $tournamentInput = end($tournamentInput);
+}
+$tournament_enabled = ($join_type === 'H' && in_array(strtolower(trim((string)$tournamentInput)), ['1', 'true', 'on'], true)) ? 1 : 0;
 
 // ── Check if club already exists for this host ──
-$check = mysqli_query($conn, "SELECT id, logo FROM ca_clubs WHERE host_id = '$host_id' LIMIT 1");
+$check = mysqli_query($conn, "SELECT id, logo, status FROM ca_clubs WHERE host_id = '$host_id' LIMIT 1");
 $existing = mysqli_fetch_assoc($check);
 
 // ── Process Club Logo Upload ──
@@ -139,6 +155,8 @@ if ($existing) {
                 schedule   = '$schedule',
                 cost_info  = '$cost_info',
                 join_type  = '$join_type',
+                store      = '$store_enabled',
+                tournament = '$tournament_enabled',
                 $logo_sql
                 status     = '$status',
                 updated_at = CURRENT_TIMESTAMP
@@ -147,12 +165,34 @@ if ($existing) {
     // ── INSERT new club ──
     $inserted_logo = ($logo_filename !== null) ? $logo_filename : '';
     $sql = "INSERT INTO ca_clubs
-                (host_id, club_name, game_type, category, country, province, city, club_info, schedule, cost_info, join_type, logo, status)
+                (host_id, club_name, game_type, category, country, province, city, club_info, schedule, cost_info, join_type, logo, status, store, tournament)
             VALUES
-                ('$host_id', '$club_name', '$game_type', '$category', '$country', '$province', '$city', '$club_info', '$schedule', '$cost_info', '$join_type', '$inserted_logo', '$status')";
+                ('$host_id', '$club_name', '$game_type', '$category', '$country', '$province', '$city', '$club_info', '$schedule', '$cost_info', '$join_type', '$inserted_logo', 'Active', '$store_enabled', '$tournament_enabled')";
 }
 
 if (mysqli_query($conn, $sql)) {
+    if ($hasBirdieInput) {
+        // Save the host-specific birdie catalog entry without changing existing club data.
+        $birdieCheck = mysqli_prepare($conn, 'SELECT ID FROM ca_birdie WHERE HOST_ID = ? LIMIT 1');
+        mysqli_stmt_bind_param($birdieCheck, 'i', $host_id);
+        mysqli_stmt_execute($birdieCheck);
+        $birdieResult = mysqli_stmt_get_result($birdieCheck);
+        $birdieExisting = $birdieResult ? mysqli_fetch_assoc($birdieResult) : null;
+        mysqli_stmt_close($birdieCheck);
+
+        if ($birdieExisting) {
+            $birdieUpdate = mysqli_prepare($conn, 'UPDATE ca_birdie SET BIRDIE_NAME = ?, BIRDIE_COST = ?, BIRDIE_PRICE = ? WHERE ID = ?');
+            mysqli_stmt_bind_param($birdieUpdate, 'sddi', $birdie_name, $birdie_cost, $birdie_price, $birdieExisting['ID']);
+            mysqli_stmt_execute($birdieUpdate);
+            mysqli_stmt_close($birdieUpdate);
+        } elseif ($birdie_name !== '' || $birdie_cost > 0 || $birdie_price > 0) {
+            $birdieInsert = mysqli_prepare($conn, 'INSERT INTO ca_birdie (HOST_ID, BIRDIE_NAME, BIRDIE_COST, BIRDIE_PRICE) VALUES (?, ?, ?, ?)');
+            mysqli_stmt_bind_param($birdieInsert, 'isdd', $host_id, $birdie_name, $birdie_cost, $birdie_price);
+            mysqli_stmt_execute($birdieInsert);
+            mysqli_stmt_close($birdieInsert);
+        }
+    }
+
     if ($join_type === 'H') {
         // We need the club_id. If we just updated, fetch it. If we inserted, get insert_id.
         $target_club_id = isset($existing['id']) ? $existing['id'] : mysqli_insert_id($conn);

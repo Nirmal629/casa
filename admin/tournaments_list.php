@@ -1,5 +1,6 @@
 <?php
-require_once __DIR__ . '/../config/env.php';
+// Environment configuration lives under app/Config in this project.
+require_once __DIR__ . '/../app/Config/env.php';
 
 include('header.php');
 include('sidebar.php');
@@ -16,7 +17,7 @@ function h($value)
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-$hosts = $conn->query("SELECT ID, NAME FROM ca_users WHERE USERTYPE = 'Host' AND DEL_STATUS = 'N' ORDER BY NAME ASC")->fetchAll();
+$hosts = $conn->query("SELECT ID, NAME FROM ca_users WHERE USERTYPE = 'Host' AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' ORDER BY NAME ASC")->fetchAll();
 $countries = $conn->query("SELECT DISTINCT EVENT_COUNTRY FROM to_tournaments WHERE EVENT_COUNTRY != '' ORDER BY EVENT_COUNTRY ASC")->fetchAll(PDO::FETCH_COLUMN);
 $provinces = $conn->query("SELECT DISTINCT EVENT_PROVINCE FROM to_tournaments WHERE EVENT_PROVINCE != '' ORDER BY EVENT_PROVINCE ASC")->fetchAll(PDO::FETCH_COLUMN);
 $cities = $conn->query("SELECT DISTINCT EVENT_CITY FROM to_tournaments WHERE EVENT_CITY != '' ORDER BY EVENT_CITY ASC")->fetchAll(PDO::FETCH_COLUMN);

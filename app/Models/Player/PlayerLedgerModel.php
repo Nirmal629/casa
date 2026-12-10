@@ -41,7 +41,7 @@ class PlayerLedgerModel extends Model
             WHERE cg.USER_ID = :user_id
               AND cg.HOST_ID = :host_id
               AND cg.STATUS = 'Y'
-              AND (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C')
+              AND UPPER(COALESCE(ce.STATUS, '')) NOT IN ('CANCELLED', 'C')
               AND NOT (ce.EVENT_CATEGORY = 'PreviousDue' OR ce.EVENT_CATEGORY LIKE 'Carry Forward from %')
         ";
         if ($useDateFilter) {
@@ -270,7 +270,7 @@ class PlayerLedgerModel extends Model
             WHERE cg.USER_ID = ?
                 AND cg.HOST_ID = ?
                 AND cg.STATUS = 'Y'
-                AND (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C')
+                AND UPPER(COALESCE(ce.STATUS, '')) NOT IN ('CANCELLED', 'C')
                 AND NOT (ce.EVENT_CATEGORY = 'PreviousDue' OR ce.EVENT_CATEGORY LIKE 'Carry Forward from %')
                 AND MONTH(ce.EVENT_DATE) = ?
                 AND YEAR(ce.EVENT_DATE) = ?

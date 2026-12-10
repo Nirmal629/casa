@@ -87,23 +87,11 @@ $(document).ready(function () {
     // 1B. PLAYER EVENT JOIN, CANCEL, ACCEPT & VIEW PLAYERS
 
     const getPlayerBaseUrl = function () {
-        if (typeof BASE_URL !== 'undefined' && BASE_URL) {
-            return BASE_URL;
-        }
-        if (window.BASE_URL) {
-            return window.BASE_URL;
-        }
-        return '/';
+        return window.Casa.url('');
     };
 
     const parseJsonSafe = function (str) {
-        if (!str) return {};
-        if (typeof str === 'object') return str;
-        try {
-            return JSON.parse(str);
-        } catch (e) {
-            return {};
-        }
+        return window.Casa.parseJson(str, {});
     };
 
     const notifyPlayer = function (message, type) {
@@ -241,7 +229,7 @@ $(document).ready(function () {
         $btn.prop('disabled', true).addClass('loading').html('<i class="fa-solid fa-spinner fa-spin me-1"></i>Accepting...');
 
         $.ajax({
-            url: getPlayerBaseUrl() + 'api/update_inviteJoin.php',
+            url: getPlayerBaseUrl() + 'api/update-invite-join',
             type: 'POST',
             data: { ...parseData, USER_ID: userId, ID: id, game_id: id },
             success: function (response) {
@@ -856,7 +844,7 @@ $(document).ready(function () {
 
         _playerCompleteFilterXhr = $.ajax({
             type: "POST",
-            url: BASE_URL + 'api/player_filter_complete.php',
+            url: BASE_URL + 'api/player-filter-complete',
             data: { year: year, month: month, host: host, type: 'filter' },
             success: function (response) {
                 if (currentSeq === _playerCompleteFilterSeq) {
@@ -893,7 +881,7 @@ $(document).ready(function () {
 
         _playerCompleteFilterXhr = $.ajax({
             type: "POST",
-            url: BASE_URL + 'api/player_filter_complete.php',
+            url: BASE_URL + 'api/player-filter-complete',
             data: { host: host, type: 'reset' },
             success: function (response) {
                 if (currentSeq === _playerCompleteFilterSeq) {

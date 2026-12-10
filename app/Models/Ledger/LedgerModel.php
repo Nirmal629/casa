@@ -49,7 +49,7 @@ class LedgerModel extends Model
         if ($userId <= 0) {
             return null;
         }
-        $stmt = $this->db->prepare("SELECT * FROM ca_users WHERE ID = ? AND DEL_STATUS = 'N' LIMIT 1");
+        $stmt = $this->db->prepare("SELECT * FROM ca_users WHERE ID = ? AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' LIMIT 1");
         $stmt->execute([$userId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
@@ -60,7 +60,7 @@ class LedgerModel extends Model
         if ($hostId <= 0) {
             return false;
         }
-        $stmt = $this->db->prepare("SELECT 1 FROM ca_users WHERE ID = ? AND LOWER(USERTYPE) IN ('host', 'trainer') AND DEL_STATUS = 'N' LIMIT 1");
+        $stmt = $this->db->prepare("SELECT 1 FROM ca_users WHERE ID = ? AND LOWER(USERTYPE) IN ('host', 'trainer') AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' LIMIT 1");
         $stmt->execute([$hostId]);
         if ($stmt->fetchColumn()) {
             return true;
@@ -156,7 +156,7 @@ class LedgerModel extends Model
     public function lockPlayerForUpdate(int $playerId): void
     {
         if ($playerId > 0) {
-            $stmt = $this->db->prepare("SELECT ID FROM ca_users WHERE ID = ? FOR UPDATE");
+            $stmt = $this->db->prepare("SELECT ID FROM ca_users WHERE ID = ? AND LOG_STATUS = 'Y' AND DEL_STATUS = 'N' FOR UPDATE");
             $stmt->execute([$playerId]);
         }
     }
@@ -260,7 +260,7 @@ class LedgerModel extends Model
             WHERE cg.USER_ID = :player_id
               AND cg.HOST_ID = :host_id
               AND cg.STATUS = 'Y'
-              AND (ce.STATUS IS NULL OR (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C'))
+              AND (ce.STATUS IS NULL OR UPPER(ce.STATUS) NOT IN ('CANCELLED', 'C'))
               AND NOT (ce.EVENT_CATEGORY = 'PreviousDue' OR ce.EVENT_CATEGORY LIKE 'Carry Forward from %')
         ";
 
@@ -777,7 +777,7 @@ class LedgerModel extends Model
                 WHERE cg.USER_ID = :pid1
                   AND (cg.HOST_ID = :hid1 OR :hid2 = 0)
                   AND cg.STATUS = 'Y'
-                  AND (ce.STATUS IS NULL OR (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C'))
+                  AND (ce.STATUS IS NULL OR UPPER(ce.STATUS) NOT IN ('CANCELLED', 'C'))
                   AND NOT (ce.EVENT_CATEGORY = 'PreviousDue' OR ce.EVENT_CATEGORY LIKE 'Carry Forward from %')
 
                 UNION ALL
@@ -857,7 +857,7 @@ class LedgerModel extends Model
                 SELECT cg.ID FROM ca_gamejoin cg
                 INNER JOIN ca_events ce ON ce.ID = cg.GAME_ID
                 WHERE cg.USER_ID = :pid1 AND (cg.HOST_ID = :hid1 OR :hid2 = 0) AND cg.STATUS = 'Y'
-                  AND (ce.STATUS IS NULL OR (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C'))
+                  AND (ce.STATUS IS NULL OR UPPER(ce.STATUS) NOT IN ('CANCELLED', 'C'))
                   AND NOT (ce.EVENT_CATEGORY = 'PreviousDue' OR ce.EVENT_CATEGORY LIKE 'Carry Forward from %')
                 UNION ALL
                 SELECT ex.ID FROM ca_expense ex
@@ -920,7 +920,7 @@ class LedgerModel extends Model
             WHERE cg.USER_ID = :pid
                 AND (cg.HOST_ID = :hid1 OR :hid2 = 0)
                 AND cg.STATUS = 'Y'
-                AND (ce.STATUS IS NULL OR (ce.STATUS != 'Cancelled' AND ce.STATUS != 'C'))
+                AND (ce.STATUS IS NULL OR UPPER(ce.STATUS) NOT IN ('CANCELLED', 'C'))
                 AND NOT (ce.EVENT_CATEGORY = 'PreviousDue' OR ce.EVENT_CATEGORY LIKE 'Carry Forward from %')
             ORDER BY ce.EVENT_DATE ASC, ce.EVENT_TIME ASC
         ");

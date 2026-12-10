@@ -36,7 +36,7 @@ try {
           COUNT(DISTINCT CASE WHEN DATE(cg.CREATED_AT) = CURDATE() THEN cg.USER_ID END) AS join_today,
           SUM(cg.CONFIRMED = 'Y' AND e.STATUS = 'Completed')    AS completed,
           SUM(cg.CONFIRMED = 'N' AND e.STATUS = 'Completed')    AS no_show,
-          SUM(e.STATUS = 'Cancelled')                           AS on_cancelled
+          SUM(UPPER(e.STATUS) = 'CANCELLED')                    AS on_cancelled
         FROM ca_gamejoin cg
         JOIN ca_events e ON e.ID = cg.GAME_ID
         WHERE cg.HOST_ID = $H AND cg.CREATED_AT BETWEEN :f AND :t

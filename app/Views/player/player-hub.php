@@ -32,6 +32,12 @@ $player_country      ??= $player_prefs['COUNTRY'] ?? '';
 $player_province     ??= $player_prefs['PROVINCE'] ?? '';
 $player_city         ??= $player_prefs['CITY'] ?? '';
 $clubs               ??= [];
+$isFeatureEnabled = static function ($value): bool {
+    if ($value === true || $value === 1 || $value === '1') return true;
+    return is_string($value) && $value !== '' && ord($value[0]) === 1;
+};
+$hasEnabledStore     = (bool) array_filter($clubs, static fn($club) => $isFeatureEnabled($club['STORE'] ?? 0));
+$hasEnabledTournament = (bool) array_filter($clubs, static fn($club) => $isFeatureEnabled($club['TOURNAMENT'] ?? 0));
 $upcomingTournaments ??= [];
 $totalSessions       ??= $total_sessions ?? 0;
 $user_premium        ??= 'N';
@@ -39,7 +45,7 @@ $products            ??= [];
 $orderMap            ??= [];
 $reviews             ??= [];
 $pathPrefix          ??= (function_exists('appBasePath') ? appBasePath() : '/');
-$playerDashboardUrl  = function_exists('appUrl') ? appUrl('player/player-dashboard.php') : ($pathPrefix . 'player/player-dashboard.php');
+$playerDashboardUrl  = function_exists('appUrl') ? appUrl('player/dashboard') : ($pathPrefix . 'player/dashboard');
 $defaultClubLogoUrl  = function_exists('appUrl') ? appUrl('assets/images/logo/Final-Logo.png') : ($pathPrefix . 'assets/images/logo/Final-Logo.png');
 $assetUrl = static function ($value, string $fallback = ''): string {
     $value = trim((string) $value);
@@ -309,6 +315,11 @@ include $views['header'];
 
                     <!-- TOURNAMENTS SECTION -->
                     <h3 class="text-center">Tournaments</h3>
+                    <?php if (!$hasEnabledTournament): ?>
+                        <div class="scrollbox">
+                            <p class="label text-center text-secondary my-3" style="font-size: 1.2rem; font-weight: 600; padding: 2.5rem 1rem; letter-spacing: 0.02em;">Coming soon</p>
+                        </div>
+                    <?php else: ?>
                     <div class="scrollbox">
                         <?php if (!empty($upcomingTournaments)): ?>
                             <?php foreach ($upcomingTournaments as $t): ?>
@@ -398,11 +409,17 @@ include $views['header'];
                             <p class="label text-center text-secondary my-3">No upcoming tournaments found.</p>
                         <?php endif; ?>
                     </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- RIGHT PANEL: Casa Store Preview -->
                 <div class="panel right-panel">
                     <h3 class="text-center">The Casa Store</h3>
+                    <?php if (!$hasEnabledStore): ?>
+                    <div class="scrollbox">
+                        <p class="text-center text-secondary my-3" style="font-size: 1.2rem; font-weight: 600; padding: 2.5rem 1rem; letter-spacing: 0.02em;">Coming soon</p>
+                    </div>
+                    <?php else: ?>
                     <div class="scrollbox">
                         <div class="casaStore">
                             <?php if (!empty($products)): ?>
@@ -462,6 +479,7 @@ include $views['header'];
                     </div>
                     <?php if (function_exists('canViewProductListing') && canViewProductListing()): ?>
                         <a href="<?= $esc($assetUrl('product-listing.php')) ?>" class="casastore_btn mt-4">The Casa Store</a>
+                    <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -588,7 +606,7 @@ include $views['footer_links'];
 ?>
 
 <!-- Extracted Interactivity JavaScript -->
-<script src="<?= $esc($assetUrl('app/script/player-hub.js')) ?>"></script>
+<script src="<?= $esc($assetUrl('app/script/player/player-hub.js')) ?>"></script>
 
 <?php
 include $views['footer'];

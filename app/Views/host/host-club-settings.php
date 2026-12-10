@@ -27,19 +27,17 @@
             $host_location = $fetched;
         }
     }
+
+    // Birdie settings belong to the current club/host and are managed here.
+    $birdie = null;
+    $birdie_query = mysqli_query($conn, "SELECT ID, BIRDIE_NAME, BIRDIE_COST, BIRDIE_PRICE FROM ca_birdie WHERE HOST_ID = '" . intval($_SESSION['user_id']) . "' LIMIT 1");
+    if ($birdie_query) {
+        $birdie = mysqli_fetch_assoc($birdie_query) ?: null;
+    }
     ?>
 
     <div class="newgame_host">
         <div class="custom_card p-4 rounded-4 shadow-sm border-0 bg-white" style="border: 1px solid #e2e8f0 !important;">
-            <div class="d-flex align-items-center justify-content-between pb-3 mb-4" style="border-bottom: 1px solid #f1f5f9;">
-                <h5 class="fw-bold m-0 d-flex align-items-center gap-2" style="color: #0f172a; font-size: 1.2rem;">
-                    <div class="d-flex align-items-center justify-content-center rounded-3 me-1" style="width: 36px; height: 36px; background: #e0f2fe; color: #0284c7;">
-                        <i class="fa-solid fa-house-chimney-window"></i>
-                    </div>
-                    <?= $club ? 'Edit My Club' : 'Create My Club' ?>
-                </h5>
-            </div>
-
             <?php if (isset($_GET['club_saved'])): ?>
                 <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 shadow-xs mb-4" role="alert" style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0 !important;">
                     <i class="fa-solid fa-circle-check me-2 text-emerald-600"></i> Club settings saved successfully!
@@ -212,6 +210,49 @@
                     }
                     </script>
 
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const joinType = document.getElementById('join_type');
+                        const storeToggle = document.getElementById('store');
+                        const tournamentToggle = document.getElementById('tournament');
+                        if (!joinType || !storeToggle) return;
+                        const syncStoreAvailability = function () {
+                            const allowed = joinType.value === 'H';
+                            storeToggle.disabled = !allowed;
+                            if (tournamentToggle) tournamentToggle.disabled = !allowed;
+                            if (!allowed) storeToggle.checked = false;
+                        };
+                        joinType.addEventListener('change', syncStoreAvailability);
+                        syncStoreAvailability();
+
+                        const csrf = document.querySelector('#clubSettingsForm input[name="csrf_token"]')?.value || '';
+                        const saveFeatureFlags = function (changedToggle) {
+                            const body = new URLSearchParams({
+                                csrf_token: csrf,
+                                store: storeToggle.checked ? '1' : '0',
+                                tournament: tournamentToggle?.checked ? '1' : '0',
+                                status: document.getElementById('status')?.value || 'Active'
+                            });
+                            fetch('../api/update_club_features.php', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+                                body: body.toString()
+                            }).then(function (response) {
+                                return response.json().then(function (result) {
+                                    if (!response.ok || !result.success) throw new Error(result.message || 'Save failed');
+                                });
+                            }).catch(function () {
+                                changedToggle.checked = !changedToggle.checked;
+                            });
+                        };
+                        storeToggle.addEventListener('change', function () { saveFeatureFlags(storeToggle); });
+                        if (tournamentToggle) tournamentToggle.addEventListener('change', function () { saveFeatureFlags(tournamentToggle); });
+                        const statusToggle = document.getElementById('status');
+                        if (statusToggle) statusToggle.addEventListener('change', function () { saveFeatureFlags(statusToggle); });
+                    });
+                    </script>
+
                     <!-- Status -->
                     <div class="col-xl-4 col-lg-4 col-md-6 col-12 mb-3">
                         <label for="status" class="form-label fw-semibold" style="color: #334155; font-size: 0.9rem;">Club Status</label>
@@ -219,6 +260,33 @@
                             <option value="Active" <?= (($club['status'] ?? 'Active') === 'Active') ? 'selected' : '' ?>>Active (visible to players)</option>
                             <option value="Inactive" <?= (($club['status'] ?? '') === 'Inactive') ? 'selected' : '' ?>>Inactive (hidden)</option>
                         </select>
+                        <small class="text-muted d-block mt-1">Managed by the club owner.</small>
+                    </div>
+                </div>
+
+                <?php
+                $isHomeClub = strtoupper((string)($club['join_type'] ?? 'A')) === 'H';
+                $isEnabledFlag = static function ($value): bool {
+                    return $value === true || $value === 1 || $value === '1' || (is_string($value) && $value !== '' && ord($value[0]) === 1);
+                };
+                ?>
+                <div class="row g-3 mt-1">
+                    <div class="col-xl-4 col-lg-4 col-md-6 col-12">
+                        <label class="form-label fw-semibold" for="store">Store</label>
+                        <div class="form-check form-switch">
+                            <input type="hidden" name="store" value="0">
+                            <input class="form-check-input" type="checkbox" id="store" name="store" value="1" <?= ($isEnabledFlag($club['STORE'] ?? 0) && $isHomeClub) ? 'checked' : '' ?> <?= $isHomeClub ? '' : 'disabled' ?>>
+                            <label class="form-check-label" for="store">Enable Store</label>
+                        </div>
+                        <small class="text-muted">Available only for H type clubs.</small>
+                    </div>
+                    <div class="col-xl-4 col-lg-4 col-md-6 col-12">
+                        <label class="form-label fw-semibold" for="tournament">Tournament</label>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="tournament" name="tournament" value="1" <?= $isEnabledFlag($club['TOURNAMENT'] ?? 0) ? 'checked' : '' ?> <?= $isHomeClub ? '' : 'disabled' ?>>
+                            <label class="form-check-label" for="tournament">Enable Tournament</label>
+                        </div>
+                        <small class="text-muted">Available only for H type clubs.</small>
                     </div>
                 </div>
 

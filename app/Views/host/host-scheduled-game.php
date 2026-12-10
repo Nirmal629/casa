@@ -1,13 +1,21 @@
 <!----Scheduled-game---->
 <?php
+$conn = \App\Config\Database::getMysqli();
 $cardCssPath = __DIR__ . '/../css/sports-session-card.css';
 $cardCssVer = file_exists($cardCssPath) ? filemtime($cardCssPath) : '1.0';
 $assetPrefix = function_exists('appBasePath') ? appBasePath() : '/';
 ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(function_exists('appUrl') ? appUrl('app/Views/css/sports-session-card.css') : '/app/Views/css/sports-session-card.css', ENT_QUOTES, 'UTF-8') ?>?v=<?= $cardCssVer ?>">
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const venue=document.getElementById('eventVenuee'),category=document.getElementById('eventCategoryy');if(!venue||!category)return;const refresh=async()=>{try{const r=await fetch('../api/host_resources.php?ts='+Date.now(),{headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});const j=await r.json();if(!j.success)return;[[venue,j.data.venue||[]],[category,j.data.category||[]]].forEach(([select,items])=>{const current=select.value;select.innerHTML='<option value="">-- Select --</option>';items.forEach(value=>{const o=new Option(value,value);if(value===current)o.selected=true;select.add(o)})})}catch(error){}};venue.addEventListener('click',refresh);category.addEventListener('click',refresh);});
+document.addEventListener('DOMContentLoaded',()=>{const birdie=document.getElementById('birdieName'),price=document.getElementById('nobirdieUsed');if(birdie&&price)birdie.addEventListener('change',()=>{price.value=birdie.selectedOptions[0]?.dataset.price||'';});});
+document.addEventListener('DOMContentLoaded',()=>{const price=document.getElementById('nobirdieUsed'),used=document.getElementById('birdieUsed'),accessories=document.getElementById('accessoriesCost');if(!price||!used||!accessories)return;const calculate=()=>{const total=(parseFloat(price.value)||0)*(parseFloat(used.value)||0);accessories.value=total.toFixed(2);};price.addEventListener('input',calculate);used.addEventListener('input',calculate);price.addEventListener('change',calculate);used.addEventListener('change',calculate);calculate();});
+</script>
 <section class="">
     <?php
     [$hostId, $userType] = [(int) ($_SESSION['user_id'] ?? 0), $_SESSION['usertype'] ?? 'Host'];
+    $birdieStmt = $conn->prepare('SELECT BIRDIE_NAME,BIRDIE_PRICE FROM ca_birdie WHERE HOST_ID=? AND STATUS=1 ORDER BY BIRDIE_NAME');
+    $birdieStmt->bind_param('i', $hostId); $birdieStmt->execute(); $hostBirdieNames = $birdieStmt->get_result()->fetch_all(MYSQLI_ASSOC);
     // The edit modal is rendered before a specific event is selected.
     // Keep the comparison values defined so an empty modal does not emit warnings.
     $event_venue = (string) ($event_venue ?? '');
@@ -182,7 +190,7 @@ if (!in_array('Mix', $uniqueLevels, true)) {
                         <label for="eventCurrencyy" class="form-label">Currency<span>*</span></label>
                         <select class="form-select form-control" id="eventCurrencyy" name="event_currency" required>
                             <option value="INR">INR</option>
-                            <option value="CAD">CAD</option>
+                            <option value="$">$</option>
                         </select>
                     </div>
 
@@ -190,7 +198,7 @@ if (!in_array('Mix', $uniqueLevels, true)) {
                         <label for="eventVenuee" class="form-label">Event Venue<span>*</span></label>
                         <select class="form-select form-control" id="eventVenuee" name="eventVenue" required>
                             <?php
-                            $sqlVenue = "SELECT NAME FROM ca_venue ORDER BY NAME ASC";
+                            $sqlVenue = "SELECT NAME FROM ca_venue WHERE (HOST_ID IS NULL OR HOST_ID = {$hostId}) AND STATUS = 1 ORDER BY NAME ASC";
                             $resVenue = mysqli_query($conn, $sqlVenue);
 
                             if ($resVenue && mysqli_num_rows($resVenue) > 0) {
@@ -212,7 +220,7 @@ if (!in_array('Mix', $uniqueLevels, true)) {
                         <select class="form-select form-control" id="eventCategoryy" aria-label="">
                             <?php if ($_SESSION['usertype'] === 'Host'): ?>
                             <?php
-                            $sqlVenue = "SELECT NAME FROM ca_event_category ORDER BY NAME ASC";
+                            $sqlVenue = "SELECT NAME FROM ca_event_category WHERE (HOST_ID IS NULL OR HOST_ID = {$hostId}) AND STATUS = 1 ORDER BY NAME ASC";
                             $resVenue = mysqli_query($conn, $sqlVenue);
 
                             if ($resVenue && mysqli_num_rows($resVenue) > 0) {
@@ -354,14 +362,15 @@ if (!in_array('Mix', $uniqueLevels, true)) {
                     <div class="col-12">
                         <div class="row mx-0 p-2 rounded mb-2 g-2" style="background-color:#0000001f;">
                             <div class="col-12 col-sm-4">
-                                <label for="birdieUsed" class="form-label text-dark">Birdie
-                                    Used<span>*</span></label>
-                                <input type="number" class="form-control" id="birdieUsed" placeholder="Birdie Used">
+                                <label for="birdieName" class="form-label text-dark">Birdie Name<span>*</span></label>
+                                <select class="form-select" id="birdieName" required onchange="document.getElementById('nobirdieUsed').value=this.options[this.selectedIndex].dataset.price||'';document.getElementById('accessoriesCost').value=((parseFloat(document.getElementById('nobirdieUsed').value)||0)*(parseFloat(document.getElementById('birdieUsed').value)||0)).toFixed(2)"><option value="">-- Select Birdie --</option><?php foreach($hostBirdieNames as $birdie): ?><option value="<?= htmlspecialchars($birdie['BIRDIE_NAME'],ENT_QUOTES) ?>" data-price="<?= htmlspecialchars((string)$birdie['BIRDIE_PRICE'],ENT_QUOTES) ?>"><?= htmlspecialchars($birdie['BIRDIE_NAME']) ?></option><?php endforeach; ?></select>
+                                <label for="birdieUsed" class="form-label text-dark mt-2">Birdie Used<span>*</span></label>
+                                <input type="number" class="form-control" id="birdieUsed" placeholder="Birdie Used" oninput="document.getElementById('accessoriesCost').value=((parseFloat(document.getElementById('nobirdieUsed').value)||0)*(parseFloat(this.value)||0)).toFixed(2)">
                             </div>
                             <div class="col-12 col-sm-4">
                                 <label for="nobirdieUsed" class="form-label text-dark">Birdie
                                     Price<span>*</span></label>
-                                <input type="number" class="form-control" id="nobirdieUsed" placeholder="Birdie Price">
+                                <input type="number" class="form-control" id="nobirdieUsed" placeholder="Birdie Price" oninput="document.getElementById('accessoriesCost').value=((parseFloat(this.value)||0)*(parseFloat(document.getElementById('birdieUsed').value)||0)).toFixed(2)">
                             </div>
                             <div class="col-12 col-sm-4">
                                 <label for="accessoriesCost" class="form-label text-dark">Accessories

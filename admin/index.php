@@ -5,10 +5,10 @@ if(!empty($_SESSION['admin_authenticated']) && isset($_SESSION['user_id']))
     header("Location: dashboard.php");
     exit();
 }
-include('dbConnection.php');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf_token'] ?? null;
     if (!is_string($csrf) || !hash_equals($_SESSION['csrf_token'], $csrf)) { http_response_code(403); exit('Invalid security token.'); }
+    include(__DIR__ . '/dbConnection.php');
     require_once __DIR__ . '/../app/Helpers/LoginThrottle.php';
     try {
         $retryAfter = \App\Helpers\LoginThrottle::consume('admin:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
@@ -80,9 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = "Database query failed.";
         }
     }
+    $conn->close();
 }
-
-$conn->close();
 ?>
 <!doctype html>
 <html class="fixed">

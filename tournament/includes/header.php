@@ -63,7 +63,7 @@ $isPlayoffDashboard = ($tournamentCurrentPage === 'court-dashboard.php');
 
 <head>
 <meta name="csrf-token" content="<?= htmlspecialchars($_SESSION['csrf_token'] ?? \App\Helpers\Session::getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-<script src="/app/script/security-transport.js"></script>
+<script src="/app/script/core/security-transport.js"></script>
     <meta charset="UTF-8">
     <meta name="description" content="">
     <meta name="keywords" content="">

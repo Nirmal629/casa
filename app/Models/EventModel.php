@@ -49,7 +49,8 @@ class EventModel extends Model
         'BIRDIE_PRICE',
         'JOIN_MESSAGE',
         'AUTOMATION',
-        'STATUS'
+        'STATUS',
+        'cancelledAt'
     ];
 
     public function __construct(?PDO $pdo = null)
@@ -88,6 +89,46 @@ class EventModel extends Model
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
+    }
+
+    /**
+     * Return the host-facing cost and player metrics for an event.
+     */
+    public function getPlayerCostMetrics(int $eventId, int $hostId): ?array
+    {
+        $event = $this->getEventById($eventId);
+        if (!$event || (int) ($event['HOST_ID'] ?? 0) !== $hostId) {
+            return null;
+        }
+
+        $playersStmt = $this->db->prepare(
+            "SELECT COUNT(*) AS joined_players,
+                    SUM(CASE WHEN CONFIRMED = 'Y' THEN 1 ELSE 0 END) AS confirmed_players,
+                    COALESCE(SUM(CASE WHEN CONFIRMED = 'Y' THEN PRICE ELSE 0 END), 0) AS total_player_cost
+             FROM ca_gamejoin
+             WHERE GAME_ID = :game_id"
+        );
+        $playersStmt->execute([':game_id' => $eventId]);
+        $players = $playersStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $venueStmt = $this->db->prepare(
+            'SELECT COST FROM ca_venue WHERE NAME = :venue AND HOST_ID = :host_id LIMIT 1'
+        );
+        $venueStmt->execute([
+            ':venue' => trim((string) ($event['EVENT_VENUE'] ?? '')),
+            ':host_id' => $hostId,
+        ]);
+        $venue = $venueStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $birdiePrice = $this->getHostBirdiePrice($hostId);
+
+        return [
+            'confirmed_players' => (int) ($players['confirmed_players'] ?? 0),
+            'joined_players' => (int) ($players['joined_players'] ?? 0),
+            'total_player_cost' => (float) ($players['total_player_cost'] ?? 0),
+            'court_cost' => (float) ($venue['COST'] ?? 0),
+            'birdie_price' => $birdiePrice,
+        ];
     }
 
     public function getAppTimezone(): DateTimeZone
@@ -142,7 +183,7 @@ class EventModel extends Model
             }
 
             $now = new DateTimeImmutable('now', $tz);
-            return $now >= $endDt;
+            return $now >= $endDt->modify('+30 minutes');
         } catch (Throwable $e) {
             $startTimestamp = strtotime("{$eventDateStr} {$eventStartTimeStr}");
             if (!empty($eventEndTimeStr)) {
@@ -153,7 +194,7 @@ class EventModel extends Model
             } else {
                 $endTimestamp = $startTimestamp + 7200;
             }
-            return time() >= $endTimestamp;
+            return time() >= ($endTimestamp + 1800);
         }
     }
 
@@ -496,7 +537,10 @@ class EventModel extends Model
             return [];
         }
 
-        $conditions = ["e.HOST_ID = :host_id", "e.STATUS = 'Active'"];
+        $conditions = [
+            "e.HOST_ID = :host_id",
+            "UPPER(COALESCE(e.STATUS, '')) IN ('ACTIVE', 'CANCELLED', 'C')"
+        ];
         $params = [':host_id' => $f['host_id']];
 
         if (!empty($f['joined_only'])) {
@@ -541,7 +585,7 @@ class EventModel extends Model
                 gj.STATUS,
                 u.NAME
             FROM ca_gamejoin gj
-            INNER JOIN ca_users u ON gj.USER_ID = u.ID
+            INNER JOIN ca_users u ON gj.USER_ID = u.ID AND u.LOG_STATUS = 'Y' AND u.DEL_STATUS = 'N'
             WHERE gj.GAME_ID IN ($placeholders)
             ORDER BY gj.GAME_ID ASC, u.NAME ASC
         ";
@@ -735,10 +779,10 @@ class EventModel extends Model
         if ($hostId <= 0) {
             return 0.0;
         }
-        $stmtBirdie = $this->db->prepare("SELECT BRIDIE FROM ca_bride WHERE HOST_ID = ? LIMIT 1");
+        $stmtBirdie = $this->db->prepare("SELECT BIRDIE_COST FROM ca_birdie WHERE HOST_ID = ? LIMIT 1");
         $stmtBirdie->execute([$hostId]);
         $birdieRow = $stmtBirdie->fetch(PDO::FETCH_ASSOC);
-        return (float) ($birdieRow['BRIDIE'] ?? 0.0);
+        return (float) ($birdieRow['BIRDIE_COST'] ?? 0.0);
     }
 
     // Authoritative badminton cost calculations (central single implementation)
