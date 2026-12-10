@@ -14,6 +14,10 @@ RewriteRule ^(uploads|profile_img)/.*\.(php[0-9]*|phtml|phar|cgi|pl)([./]|$) - [
 # app remain blocked by the rule above; only CSS/JS/font/image assets pass.
 RewriteRule ^app/Views/(css|js|images|fonts)/ - [L,NC]
 
+# Keep the legacy host dashboard URL working on Apache deployments where the
+# virtual MVC route is not passed through the front controller.
+RewriteRule ^host/host-dashboard\.php$ host-dashboard.php [QSA,L,NC]
+
 # host/ and player/ are virtual MVC route prefixes in every environment.
 RewriteRule ^(host|player)(/|$) index.php [QSA,L,NC]
 
