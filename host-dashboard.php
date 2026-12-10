@@ -1,4 +1,10 @@
-<?php 
+<?php
+
+// Legacy root entry point: send requests to the current MVC dashboard route.
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+header('Location: ' . ($basePath ?: '') . '/host/host-dashboard.php');
+exit;
+
 // Header and authentication must run before any HTML is sent.
 include "includes/inner-header.php"; 
 // print_r($_SESSION);
