@@ -45,6 +45,7 @@ window.toggleCasaPassword = window.toggleCasaPassword || function(btn) {
 document.addEventListener('click', function (e) {
     var btn = e.target.closest('.toggle-password-btn');
     if (btn) {
+        if (btn.hasAttribute('data-inline-password-toggle')) return;
         e.preventDefault();
         window.toggleCasaPassword(btn);
     }

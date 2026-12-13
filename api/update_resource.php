@@ -8,10 +8,29 @@ require_once __DIR__ . '/../app/Config/Database.php';
 
 $conn = \App\Config\Database::getMysqli();
 $hostId = (int)($_SESSION['user_id'] ?? 0);
+$action = (string)($_POST['action'] ?? '');
+
+if ($action === 'description') {
+    $value = trim((string)($_POST['description'] ?? ''));
+    $find = $conn->prepare('SELECT ID FROM ca_description WHERE HOST_ID=? LIMIT 1');
+    $find->bind_param('i', $hostId);
+    $find->execute();
+    $existing = $find->get_result()->fetch_assoc();
+    if ($existing) {
+        $stmt = $conn->prepare('UPDATE ca_description SET DESCRIPTION=? WHERE ID=? AND HOST_ID=?');
+        $stmt->bind_param('sii', $value, $existing['ID'], $hostId);
+    } else {
+        $stmt = $conn->prepare('INSERT INTO ca_description (DESCRIPTION,HOST_ID) VALUES (?,?)');
+        $stmt->bind_param('si', $value, $hostId);
+    }
+    $stmt->execute();
+    header('Location: ../host/host-account.php?resource=description&saved=1');
+    exit;
+}
+
 $resource = ($_POST['resource'] ?? '') === 'venue' ? 'venue' : 'category';
 $table = $resource === 'venue' ? 'ca_venue' : 'ca_event_category';
 $id = (int)($_POST['id'] ?? 0);
-$action = (string)($_POST['action'] ?? '');
 
 if ($action === 'create') {
     $name = trim((string)($_POST['name'] ?? ''));

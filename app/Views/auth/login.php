@@ -68,6 +68,8 @@ $rememberUsername = $_COOKIE[$rememberCookieKey] ?? $_COOKIE['remember_username'
             <button
                 type="button"
                 class="btn p-0 border-0 toggle-password-btn"
+                data-inline-password-toggle="1"
+                onclick="var p=document.getElementById('password'),i=this.querySelector('i'); if(p){var show=p.type==='password'; p.type=show?'text':'password'; this.setAttribute('aria-label',show?'Hide password':'Show password'); this.setAttribute('aria-pressed',show?'true':'false'); if(i){i.classList.toggle('fa-eye',!show); i.classList.toggle('fa-eye-slash',show);}}"
                 aria-label="Show password"
                 aria-pressed="false"
             >
