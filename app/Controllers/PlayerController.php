@@ -1084,16 +1084,22 @@ class PlayerController extends Controller
                         <span style='padding: 2px 6px;' class='btn text-white {$typeBadgeClass}'>
                             {$eventType}
                         </span>
+                        <input type='hidden' id='data_{$eventId}' value='{$jsonStringy}'/>
                         <input type='hidden' id='user_{$eventId}' value='{$currentUserId}'/>
                     </div>
                 </div>
                 <div class='d-flex align-items-center justify-content-between gap-1 mb-2'>
                     <div>
                         <p style='color:black'><strong>Host: {$hostName}</strong></p>
+                        <div class='d-flex align-items-start gap-1 mb-1 p-1' style='border: 1px solid red; border-radius: 6px;'>
+                            <i class='fa-solid fa-clock' style='font-size: 80%; color: red; margin-top: 3px;'></i>
+                            <h4 class='date_time m-0' style='color: red;'><span>{$eventDate}</span><span> to </span><span>{$eventToTime}</span></h4>
+                        </div>
                         <p class='location mb-1'>
                             <i class='fa-solid fa-location-dot'></i>
                             {$eventVenue}
                         </p>
+                        <p style='font-size:60%; margin-bottom: 5px;'>Freeze Date &amp; Time: {$eventCancelDate} {$eventCancelTime}</p>
                     </div>
                     <div class='access_datebox'>
                         <div class='d-flex align-items-center justify-content-between gap-1 mb-1'>
