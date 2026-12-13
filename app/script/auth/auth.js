@@ -1,13 +1,16 @@
 // Custom Register Modal
-$(document).ready(function () {
-    $('#resisterEvent').click(function () {
-        $('#resisterEvent_add').addClass('open');
-    });
+// The password toggle must work even when jQuery is not loaded on the page.
+if (window.jQuery) {
+    $(function () {
+        $('#resisterEvent').on('click', function () {
+            $('#resisterEvent_add').addClass('open');
+        });
 
-    $('#resisterEvent_close').click(function () {
-        $('#resisterEvent_add').removeClass('open');
+        $('#resisterEvent_close').on('click', function () {
+            $('#resisterEvent_add').removeClass('open');
+        });
     });
-});
+}
 
 window.toggleCasaPassword = window.toggleCasaPassword || function(btn) {
     if (!btn) return;

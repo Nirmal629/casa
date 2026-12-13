@@ -3,7 +3,7 @@ if (!class_exists('App\Config\Database')) {
     require_once __DIR__ . '/../../../Config/env.php';
     require_once __DIR__ . '/../../../Config/Database.php';
 }
-if (session_status() === PHP_SESSION_NONE) {
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_start();
 }
 use App\Config\Database;

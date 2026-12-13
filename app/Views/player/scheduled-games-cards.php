@@ -62,10 +62,10 @@ $dayColors = $dayColors ?? [
                                     data-joined="<?= $countRows > 0 ? '1' : '0' ?>">
                                     <?= $countRows > 0 ? 'Cancel' : 'Join' ?>
                                 </button>
-                                <input type="hidden" id="data_<?= $event_id ?>" value="<?= $jsonStringy ?>"/>
                                 <input type="hidden" id="user_<?= $event_id ?>" value="<?= $effectiveUserId ?>"/>
                             </div>
                         </div>
+<style>.scheduled-game-card .game-time-bar { display: none !important; }</style>
 
                         <div class="game-time-bar <?= $dayColorClass ?>">
                             <?= $event_day ?> – <?= date('h:i A', strtotime($event['EVENT_TIME'])) ?> – <?= date('h:i A', strtotime($event['TO_TIME'])) ?>

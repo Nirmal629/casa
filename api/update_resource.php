@@ -13,9 +13,14 @@ $table = $resource === 'venue' ? 'ca_venue' : 'ca_event_category';
 $id = (int)($_POST['id'] ?? 0);
 $action = (string)($_POST['action'] ?? '');
 
-if ($id < 1) { http_response_code(422); exit('Invalid resource ID'); }
-
-if ($action === 'delete') {
+if ($action === 'create') {
+    $name = trim((string)($_POST['name'] ?? ''));
+    if ($name === '') { http_response_code(422); exit('Name is required'); }
+    $stmt = $conn->prepare("INSERT INTO {$table} (NAME, HOST_ID, STATUS) VALUES (?, ?, 1)");
+    $stmt->bind_param('si', $name, $hostId);
+} elseif ($id < 1) {
+    http_response_code(422); exit('Invalid resource ID');
+} elseif ($action === 'delete') {
     $stmt = $conn->prepare("UPDATE {$table} SET STATUS=3 WHERE ID=? AND HOST_ID=? AND STATUS<>3");
     $stmt->bind_param('ii', $id, $hostId);
 } elseif ($action === 'status') {

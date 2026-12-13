@@ -1,6 +1,6 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) { session_start(); }
 }
 $tournamentId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $matchId = isset($_GET['match_id']) ? (int)$_GET['match_id'] : 0;
