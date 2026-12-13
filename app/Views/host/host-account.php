@@ -186,7 +186,7 @@ $hostVenues = $venueStmt->get_result();
         <?php if ($resourceTab === 'description'): ?>
             <section class="panel p-4">
                 <h4>Event Description</h4>
-                <form method="post"><input type="hidden" name="resource_action" value="description"><textarea
+                <form method="post" action="../api/update_resource.php"><input type="hidden" name="resource" value="description"><input type="hidden" name="action" value="description"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>"><textarea
                         class="form-control" name="description" rows="10"
                         required><?= htmlspecialchars($hostDescription) ?></textarea><button
                         class="btn btn-primary mt-3">Save Description</button></form>
