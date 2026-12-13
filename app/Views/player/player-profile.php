@@ -1,13 +1,13 @@
 <!-----Header------>
 <?php
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) { session_start(); }
 }
 use App\Config\Database;
 $conn = Database::getMysqli();
 include __DIR__ . '/../layouts/header/inner-header.php';
 // Fetch user data
-$select_user = mysqli_query($conn, "select * from ca_users where ID='" . $_SESSION['user_id'] . "'");
+$select_user = mysqli_query($conn, "select * from ca_users where ID='" . (int)($_SESSION['user_id'] ?? 0) . "'");
 $user = mysqli_fetch_assoc($select_user);
 
 
